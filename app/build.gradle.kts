@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -15,6 +16,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release signing reads keystore.properties (never committed). Without it the release build stays unsigned,
     // which is what F-Droid and anyone building from source get.
@@ -49,6 +51,9 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 
+// Room writes its schema as JSON so any future change is reviewed as a diff.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -60,5 +65,14 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.coroutines.android)
     implementation(libs.bouncycastle.bcprov)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.sqlcipher)
+    implementation(libs.androidx.sqlite)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.coroutines.android)
 }

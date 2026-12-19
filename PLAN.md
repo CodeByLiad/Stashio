@@ -71,6 +71,20 @@ types add protection for wallet secrets, recovery codes and anything else.
 - No analytics, ads, crash reporters or network calls except user-started backup.
 - Secrets held in memory only while shown; zeroed after use where practical.
 
+### Storage (implemented)
+- Room + SQLCipher with a raw 256-bit key derived from the data key (no second
+  password stretch). Whole database file, including search data, is encrypted.
+- Attachments: one streaming-AES-GCM file per photo/document, named by random id,
+  id bound into the authenticated data so files cannot be swapped.
+- Secret note kinds keep their secrets in a separate `fields` column that search
+  never reads; they are findable by title only.
+- Per-note locks (milestone 6) will encrypt a note's content under its own key.
+- Argon2 cost, measured on an x86_64 emulator only (NOT a phone): UNLOCK
+  (64 MiB, 3 passes) took 2.3 to 4.8 s; BACKUP (128 MiB, 4 passes) took 7.8 s
+  with `largeHeap` and 38 s without it. Too slow for unlock. Must be re-measured
+  on real mid-range and low-end phones, then tuned (lower memory/passes, or a
+  native Argon2 if F-Droid accepts it) before launch.
+
 ## 4. Technology
 
 - Kotlin + Jetpack Compose, Material 3, min SDK 26 (Android 8)
