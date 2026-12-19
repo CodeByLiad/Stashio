@@ -7,18 +7,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.aevonex.stashio.ui.theme.LocalPalette
 
-/** The Stashio keyhole mark, drawn in code so it follows the accent colour. */
+/** The Stashio mark: a folded treasure map with an X, drawn in code so it follows the accent colour. */
 @Composable
 fun KeyholeMark(modifier: Modifier = Modifier.size(24.dp)) {
     val c = LocalPalette.current.primary
+    val bg = LocalPalette.current.bg
     Canvas(modifier) {
-        val w = size.width
-        drawCircle(c, radius = w * 0.36f, center = Offset(w / 2, w * 0.38f))
+        val k = size.width / 60f
+        fun o(x: Float, y: Float) = Offset((x - 18f) * k, (y - 22f) * k)
         drawPath(Path().apply {
-            moveTo(w * 0.34f, w * 0.55f); lineTo(w * 0.66f, w * 0.55f); lineTo(w * 0.74f, w * 0.96f); lineTo(w * 0.26f, w * 0.96f); close()
+            moveTo(o(18f, 28f).x, o(18f, 28f).y); lineTo(o(38f, 22f).x, o(38f, 22f).y); lineTo(o(58f, 28f).x, o(58f, 28f).y)
+            lineTo(o(78f, 22f).x, o(78f, 22f).y); lineTo(o(78f, 68f).x, o(78f, 68f).y); lineTo(o(58f, 74f).x, o(58f, 74f).y)
+            lineTo(o(38f, 68f).x, o(38f, 68f).y); lineTo(o(18f, 74f).x, o(18f, 74f).y); close()
         }, c)
+        val w = 4.5f * k
+        drawLine(bg, o(50f, 40f), o(62f, 52f), w, StrokeCap.Round)
+        drawLine(bg, o(62f, 40f), o(50f, 52f), w, StrokeCap.Round)
     }
 }
