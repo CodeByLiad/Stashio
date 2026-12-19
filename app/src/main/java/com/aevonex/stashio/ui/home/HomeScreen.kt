@@ -260,6 +260,7 @@ private fun NoteEditorHost(
     var pickColor by remember { mutableStateOf(false) }
     var pickCategories by remember { mutableStateOf(false) }
     var showFiles by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
     var files by remember(persister) { mutableStateOf(start?.attachments ?: emptyList()) }
     val canAttach = type == NoteType.TEXT || type == NoteType.CHECKLIST
 
@@ -320,6 +321,18 @@ private fun NoteEditorHost(
         onClick = { showFiles = true },
         modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp, top = 4.dp),
     ) { Text(if (files.isEmpty()) "Attach" else "Files (${files.size})", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
+    if (type == NoteType.TEXT && persister.noteId != null) androidx.compose.material3.TextButton(
+        onClick = { showHistory = true },
+        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 150.dp, top = 4.dp),
+    ) { Text("History", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
+    }
+    if (showHistory) persister.noteId?.let { nid ->
+        com.aevonex.stashio.ui.editor.HistoryDialog(
+            repo = repo, noteId = nid,
+            saveCurrent = { runCatching { persister.save(snap) }; Unit },
+            onRestored = { showHistory = false; saveJob?.cancel(); onClose() },
+            onDismiss = { showHistory = false },
+        )
     }
     if (showFiles) AttachmentsDialog(
         repo = repo, attachments = files,

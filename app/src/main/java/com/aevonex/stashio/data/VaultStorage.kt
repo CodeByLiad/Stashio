@@ -85,6 +85,7 @@ class VaultStorage(
             dbKey.wipe()
             database = Room.databaseBuilder(appContext, StashioDatabase::class.java, dbName)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addMigrations(*Migrations.ALL)
                 .build()
             database.openHelper.writableDatabase // open now so a bad key fails here, not on the first query
             val fileKey = VaultKeyring.subKey(dataKey, KeyPurpose.ATTACHMENTS)

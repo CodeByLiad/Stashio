@@ -83,6 +83,21 @@ abstract class NoteDao {
     @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM notes")
     abstract suspend fun lastChange(): Long
 
+    // ---- version history
+    @Query("SELECT * FROM note_versions WHERE noteId = :noteId ORDER BY savedAt DESC")
+    abstract suspend fun versions(noteId: String): List<NoteVersionEntity>
+
+    @Query("SELECT * FROM note_versions WHERE id = :id")
+    abstract suspend fun version(id: Long): NoteVersionEntity?
+
+    @Query("SELECT COALESCE(MAX(savedAt), 0) FROM note_versions WHERE noteId = :noteId")
+    abstract suspend fun lastVersionAt(noteId: String): Long
+
+    @Insert abstract suspend fun insertVersion(v: NoteVersionEntity)
+
+    @Query("DELETE FROM note_versions WHERE noteId = :noteId AND id NOT IN (SELECT id FROM note_versions WHERE noteId = :noteId ORDER BY savedAt DESC LIMIT :keep)")
+    abstract suspend fun trimVersions(noteId: String, keep: Int)
+
     // ---- writing
     // Upsert, never REPLACE: REPLACE deletes the row first, which would cascade-delete a note's items and files.
     @Upsert abstract suspend fun upsert(note: NoteEntity)

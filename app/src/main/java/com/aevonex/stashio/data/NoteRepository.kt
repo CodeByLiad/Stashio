@@ -49,7 +49,26 @@ class NoteRepository(
     /** Changes the content of a note and marks it as just edited. Throws if the note does not exist. */
     suspend fun update(id: String, title: String, body: String, fields: String, color: Int) {
         val existing = dao.get(id)?.note ?: throw NoSuchElementException("note $id")
+        if (existing.type == NoteType.TEXT && (existing.title != title || existing.body != body) &&
+            (existing.title.isNotBlank() || existing.body.isNotBlank())
+        ) {
+            // At most one version per VERSION_GAP_MS, so typing does not create hundreds.
+            val t = now()
+            if (t - dao.lastVersionAt(id) >= VERSION_GAP_MS) {
+                dao.insertVersion(NoteVersionEntity(noteId = id, savedAt = t, title = existing.title, body = existing.body))
+                dao.trimVersions(id, MAX_VERSIONS)
+            }
+        }
         dao.upsert(existing.copy(title = title, body = body, fields = fields, color = color, updatedAt = now()))
+    }
+
+    suspend fun versions(noteId: String): List<NoteVersionEntity> = dao.versions(noteId)
+
+    /** Puts an old version back as the current text. The text it replaces becomes a version itself. */
+    suspend fun restoreVersion(versionId: Long) {
+        val v = dao.version(versionId) ?: throw NoSuchElementException("version $versionId")
+        val n = dao.get(v.noteId)?.note ?: throw NoSuchElementException("note ${v.noteId}")
+        update(n.id, v.title, v.body, n.fields, n.color)
     }
 
     suspend fun setPinned(id: String, pinned: Boolean) = dao.setPinned(id, pinned)
@@ -165,5 +184,7 @@ class NoteRepository(
 
     companion object {
         const val TRASH_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
+        const val VERSION_GAP_MS = 10L * 60 * 1000
+        const val MAX_VERSIONS = 30
     }
 }

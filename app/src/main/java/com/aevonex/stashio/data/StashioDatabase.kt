@@ -16,8 +16,9 @@ import androidx.room.TypeConverters
         LabelEntity::class,
         NoteLabelEntity::class,
         AttachmentEntity::class,
+        NoteVersionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

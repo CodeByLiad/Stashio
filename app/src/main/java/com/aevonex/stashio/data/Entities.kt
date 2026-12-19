@@ -119,3 +119,20 @@ class Converters {
 
     @TypeConverter fun stringToType(value: String): NoteType = NoteType.valueOf(value)
 }
+
+/**
+ * An earlier state of a plain text note, kept so an edit can be undone days later. Secret notes never get
+ * versions: their values must not be copied around. See NoteRepository.update for when one is taken.
+ */
+@Entity(
+    tableName = "note_versions",
+    foreignKeys = [ForeignKey(NoteEntity::class, ["id"], ["noteId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("noteId")],
+)
+data class NoteVersionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val noteId: String,
+    val savedAt: Long,
+    val title: String,
+    val body: String,
+)
