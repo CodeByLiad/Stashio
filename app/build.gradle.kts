@@ -17,6 +17,13 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Google Drive backups need an OAuth client id of type "Android" made in Google Cloud (see docs/DRIVE.md).
+        // Pass it with -Pstashio.googleClientId=... or in gradle.properties. Empty leaves the Drive option switched off.
+        val googleClientId = (project.findProperty("stashio.googleClientId") as String?)?.trim().orEmpty()
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        val redirectScheme = if (googleClientId.endsWith(".apps.googleusercontent.com"))
+            "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com") else "stashio.drive.off"
+        manifestPlaceholders["appAuthRedirectScheme"] = redirectScheme
     }
     // Release signing reads keystore.properties (never committed). Without it the release build stays unsigned,
     // which is what F-Droid and anyone building from source get.
@@ -60,6 +67,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment)
+    implementation(libs.appauth)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)

@@ -48,7 +48,7 @@ import java.util.Date
 import java.util.concurrent.TimeUnit
 
 private enum class Kind { BACKUP, RESTORE, VERIFY }
-private enum class Where(val label: String) { FILE("a file"), DAV("WebDAV") }
+private enum class Where(val label: String) { FILE("a file"), DAV("WebDAV"), DRIVE("Google Drive") }
 
 private class Op(val kind: Kind, val where: Where, var uri: Uri? = null)
 
@@ -78,6 +78,7 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
     val scope = rememberCoroutineScope()
     val prefs = remember { BackupPrefs(context) }
     val service = remember(repo) { BackupService(repo.archive()) }
+    val drive = remember { com.aevonex.stashio.backup.GoogleDrive(context, prefs) }
 
     var tick by remember { mutableStateOf(0) }
     var notes by remember { mutableStateOf(0) }
@@ -97,10 +98,28 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
         if (uri == null) op = null else { op?.uri = uri; askPassword = true }
     }
 
+    val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (data == null) { op = null; message = "Google sign-in was cancelled." } else scope.launch {
+            val key = dataKey()
+            try { drive.finishSignIn(data, key); askPassword = true } catch (e: Exception) { op = null; message = "Google sign-in failed: ${e.message}" } finally { key.wipe() }
+        }
+    }
+
     fun start(kind: Kind, where: Where) {
         message = null
         op = Op(kind, where)
         when {
+            where == Where.DRIVE -> {
+                if (!drive.isConfigured) {
+                    message = "Google Drive is switched off in this build: it needs a Google client id (see docs/DRIVE.md). Files and WebDAV work without it."
+                    op = null
+                } else {
+                    val key = dataKey()
+                    val signed = try { drive.isSignedIn(key) } finally { key.wipe() }
+                    if (signed) askPassword = true else signIn.launch(drive.signInIntent())
+                }
+            }
             where == Where.DAV -> {
                 val key = dataKey()
                 val cfg = try { prefs.webDav(key) } finally { key.wipe() }
@@ -118,11 +137,12 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
             val key = dataKey()
             try {
                 val dav = if (current.where == Where.DAV) WebDav(prefs.webDav(key) ?: error("WebDAV is not set up")) else null
+                val toDrive = current.where == Where.DRIVE
                 message = when (current.kind) {
                     Kind.BACKUP -> {
-                        val n = if (dav != null) {
+                        val n = if (dav != null || toDrive) {
                             var count = 0
-                            dav.upload { out -> count = service.create(out, password) }
+                            if (toDrive) drive.upload(key) { out -> count = service.create(out, password) } else dav!!.upload { out -> count = service.create(out, password) }
                             count
                         } else {
                             context.contentResolver.openOutputStream(current.uri!!, "wt")!!.use { service.create(it, password) }
@@ -132,13 +152,13 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
                         "Backup saved: $n note${if (n == 1) "" else "s"}, encrypted with your backup password."
                     }
                     Kind.VERIFY -> {
-                        val input = dav?.download() ?: context.contentResolver.openInputStream(current.uri!!)!!
+                        val input = if (toDrive) drive.download(key) else dav?.download() ?: context.contentResolver.openInputStream(current.uri!!)!!
                         input.use { service.verify(it, password) }
                         prefs.lastVerifiedAt = System.currentTimeMillis()
                         "This backup is good. The password is right and the whole file is intact."
                     }
                     Kind.RESTORE -> {
-                        val input = dav?.download() ?: context.contentResolver.openInputStream(current.uri!!)!!
+                        val input = if (toDrive) drive.download(key) else dav?.download() ?: context.contentResolver.openInputStream(current.uri!!)!!
                         val r = input.use { service.restore(it, password) }
                         "Restored: ${r.notesAdded} added, ${r.notesUpdated} updated, ${r.notesSkipped} already up to date."
                     }
@@ -182,19 +202,23 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
             color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
         HubRow("Save to a file", "Pick a folder, an SD card or any app that stores files") { if (!busy) start(Kind.BACKUP, Where.FILE) }
+        HubRow("Save to Google Drive", if (drive.isConfigured) "Hidden app folder in your Drive; only this app can see it" else "Not in this build (needs a Google client id)") { if (!busy) start(Kind.BACKUP, Where.DRIVE) }
         HubRow("Save to WebDAV", "Nextcloud, ownCloud or any WebDAV server") { if (!busy) start(Kind.BACKUP, Where.DAV) }
 
         Section("Restore")
         Text("Adds notes that are missing and updates older ones. It never deletes anything.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         HubRow("Restore from a file", "Choose a Stashio backup file") { if (!busy) start(Kind.RESTORE, Where.FILE) }
+        HubRow("Restore from Google Drive", "Fetches the backup from your Drive app folder") { if (!busy) start(Kind.RESTORE, Where.DRIVE) }
         HubRow("Restore from WebDAV", "Fetches the backup stored on your server") { if (!busy) start(Kind.RESTORE, Where.DAV) }
 
         Section("Test a backup")
         Text("Opens the whole file with your password and throws the result away, to prove it works before you need it.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         HubRow("Test a file", "Checks the password and every byte") { if (!busy) start(Kind.VERIFY, Where.FILE) }
+        HubRow("Test the Google Drive copy", "Same check on the copy in Drive") { if (!busy) start(Kind.VERIFY, Where.DRIVE) }
         HubRow("Test the WebDAV copy", "Same check on the server's copy") { if (!busy) start(Kind.VERIFY, Where.DAV) }
 
         Section("More")
+        HubRow("Sign out of Google", "Forgets the Google sign-in kept in this vault") { drive.signOut(); message = "Signed out of Google." }
         HubRow("WebDAV settings", "Address, user name and password of your server") { davDialog = true }
         HubRow("Print a recovery sheet", "How to get your notes back, to keep on paper") { printRecoverySheet(context) }
     }

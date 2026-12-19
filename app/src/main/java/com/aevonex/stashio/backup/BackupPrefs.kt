@@ -48,9 +48,23 @@ class BackupPrefs(context: Context) {
         prefs.edit().remove("davUrl").remove("davUser").remove("davPass").apply()
     }
 
+    fun driveState(dataKey: ByteArray): String? {
+        val sealed = prefs.getString("driveState", null) ?: return null
+        return runCatching { String(Aead.open(dataKey, Base64.decode(sealed, Base64.NO_WRAP), AAD_DRIVE), Charsets.UTF_8) }.getOrNull()
+    }
+
+    fun saveDriveState(json: String, dataKey: ByteArray) {
+        prefs.edit().putString("driveState", Base64.encodeToString(Aead.seal(dataKey, json.toByteArray(Charsets.UTF_8), AAD_DRIVE), Base64.NO_WRAP)).apply()
+    }
+
+    fun clearDrive() {
+        prefs.edit().remove("driveState").apply()
+    }
+
     fun clearAll() = prefs.edit().clear().apply()
 
     private companion object {
         val AAD = "stashio/backup/webdav/v1".toByteArray(Charsets.US_ASCII)
+        val AAD_DRIVE = "stashio/backup/drive/v1".toByteArray(Charsets.US_ASCII)
     }
 }
