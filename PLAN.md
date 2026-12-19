@@ -145,6 +145,10 @@ types add protection for wallet secrets, recovery codes and anything else.
 3. Encrypted storage, note model, attachments
 4. Notes UI: list, editor, checklists, photos/documents, search, labels, pin, trash
 5. Unlock flow: master password, biometrics, auto-lock, failed-attempt handling
+   Done: master password setup/unlock, escalating delay, optional wipe, auto-lock, Security settings.
+   Still to do: biometrics, duress password and intruder log (all need the Keystore wrap layer),
+   password-strength meter. The counters live in app storage, so they slow guessing on the phone
+   only; the Argon2id password is what protects copied files.
 6. Secret types: blurred/eye reveal, re-auth, recovery codes, locked notes, BIP-39 checker
 7. Backup format, local file target, test-restore
 8. Google Drive (AppAuth) and WebDAV targets
