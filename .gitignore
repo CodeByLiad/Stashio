@@ -13,3 +13,4 @@ captures/
 keystore.properties
 .env
 .DS_Store
+.kotlin/
