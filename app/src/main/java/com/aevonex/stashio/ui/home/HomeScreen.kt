@@ -45,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aevonex.stashio.data.ChecklistInput
 import com.aevonex.stashio.data.LabelEntity
 import com.aevonex.stashio.data.NoteDetails
 import com.aevonex.stashio.data.NoteRepository
@@ -52,6 +53,7 @@ import com.aevonex.stashio.ui.components.KeyholeMark
 import com.aevonex.stashio.ui.components.NoteActionsDialog
 import com.aevonex.stashio.ui.components.NoteCategoriesDialog
 import com.aevonex.stashio.ui.components.NewNoteDialog
+import com.aevonex.stashio.ui.editor.ChecklistScreen
 import com.aevonex.stashio.ui.editor.NotePersister
 import com.aevonex.stashio.ui.editor.SecretNoteScreen
 import com.aevonex.stashio.ui.editor.NoteSnapshot
@@ -137,7 +139,7 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
                     color = p.muted, modifier = Modifier.padding(24.dp),
                 )
             }
-            val openNote = { n: NoteTileModel -> if (n.type != NoteType.CHECKLIST && !n.locked) editor = EditorTarget.Existing(n.id) else menuFor = n.id }
+            val openNote = { n: NoteTileModel -> if (!n.locked) editor = EditorTarget.Existing(n.id) else menuFor = n.id }
             if (style == StashioStyle.DRAWER) LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
@@ -248,7 +250,7 @@ private fun NoteEditorHost(
     val persister = remember(existing) { NotePersister(repo, existing, type) }
     val start = existing
     var snap by remember {
-        mutableStateOf(NoteSnapshot(start?.note?.title ?: "", start?.note?.body ?: "", start?.note?.color ?: 0, start?.labels?.map { it.id }?.toSet() ?: emptySet(), start?.note?.fields ?: ""))
+        mutableStateOf(NoteSnapshot(start?.note?.title ?: "", start?.note?.body ?: "", start?.note?.color ?: 0, start?.labels?.map { it.id }?.toSet() ?: emptySet(), start?.note?.fields ?: "", start?.items?.map { ChecklistInput(it.text, it.checked) } ?: emptyList()))
     }
     val startTitle = remember(persister) { snap.title }
     val startMarkdown = remember(persister) { snap.markdown }
@@ -266,7 +268,17 @@ private fun NoteEditorHost(
     }
 
     val startFields = remember(persister) { snap.fields }
-    if (type == NoteType.TEXT) NoteEditorScreen(
+    if (type == NoteType.CHECKLIST) ChecklistScreen(
+        initialTitle = startTitle, initialItems = snap.items, color = snap.color,
+        onChange = { t, i -> snap = snap.copy(title = t, items = i); saveSoon(500) },
+        onClose = { t, i ->
+            snap = snap.copy(title = t, items = i)
+            saveJob?.cancel()
+            scope.launch { runCatching { persister.save(snap) }; onClose() }
+        },
+        onColorClick = { pickColor = true },
+        onCategoriesClick = { pickCategories = true },
+    ) else if (type == NoteType.TEXT) NoteEditorScreen(
         initialTitle = startTitle, initialMarkdown = startMarkdown, color = snap.color,
         onChange = { t, m -> snap = snap.copy(title = t, markdown = m); saveSoon(500) },
         onClose = { t, m ->

@@ -93,6 +93,7 @@ fun NewNoteDialog(onPick: (NoteType) -> Unit, onDismiss: () -> Unit) {
         text = {
             Column {
                 ActionRow("Note", p.ink) { onPick(NoteType.TEXT) }
+                ActionRow("Checklist", p.ink) { onPick(NoteType.CHECKLIST) }
                 ActionRow("Wallet recovery phrase", p.ink) { onPick(NoteType.WALLET_PASSPHRASE) }
                 ActionRow("Wallet private key", p.ink) { onPick(NoteType.WALLET_PRIVATE_KEY) }
                 ActionRow("Recovery codes", p.ink) { onPick(NoteType.RECOVERY_CODES) }

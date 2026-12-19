@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.aevonex.stashio.ui.editor
 
+import com.aevonex.stashio.data.ChecklistInput
 import com.aevonex.stashio.data.NoteDetails
 import com.aevonex.stashio.data.NoteRepository
 import com.aevonex.stashio.data.NoteType
@@ -9,8 +10,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** What the editor holds at one moment. */
-data class NoteSnapshot(val title: String, val markdown: String, val color: Int, val labelIds: Set<String>, val fields: String = "") {
-    val isBlank: Boolean get() = title.isBlank() && fields.isBlank() && RichDoc.plainTextOf(markdown).isBlank()
+data class NoteSnapshot(val title: String, val markdown: String, val color: Int, val labelIds: Set<String>, val fields: String = "", val items: List<ChecklistInput> = emptyList()) {
+    val isBlank: Boolean get() = title.isBlank() && fields.isBlank() && items.none { it.text.isNotBlank() } && RichDoc.plainTextOf(markdown).isBlank()
 }
 
 /**
@@ -21,7 +22,7 @@ class NotePersister(private val repo: NoteRepository, existing: NoteDetails?, pr
     var noteId: String? = existing?.note?.id
         private set
     private var last: NoteSnapshot? = existing?.let {
-        NoteSnapshot(it.note.title, it.note.body, it.note.color, it.labels.map { l -> l.id }.toSet(), it.note.fields)
+        NoteSnapshot(it.note.title, it.note.body, it.note.color, it.labels.map { l -> l.id }.toSet(), it.note.fields, it.items.map { i -> ChecklistInput(i.text, i.checked) })
     }
     private val lock = Mutex()
 
@@ -39,6 +40,7 @@ class NotePersister(private val repo: NoteRepository, existing: NoteDetails?, pr
         if (before == null || before.labelIds != s.labelIds) {
             if (s.labelIds.isNotEmpty() || before != null) repo.setNoteLabels(id, s.labelIds.toList())
         }
+        if (type == NoteType.CHECKLIST && (before == null || before.items != s.items)) repo.setChecklist(id, s.items)
         last = s
     }
 }
