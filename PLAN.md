@@ -146,8 +146,12 @@ types add protection for wallet secrets, recovery codes and anything else.
 4. Notes UI: list, editor, checklists, photos/documents, search, labels, pin, trash
    Done: Home reads the encrypted database (no sample data); text notes are created, edited and saved as you
    type (also when the vault locks); categories are labels (create, rename, delete, tick per note); colour, pin,
-   archive, trash with 30-day purge and restore. Still to do: checklist editor, photos and documents in notes,
-   secret-note screens (phrase, key, recovery codes), locked notes, reminders, version history.
+   archive, trash with 30-day purge and restore.
+   Secret notes done: wallet recovery phrase (numbered words, all blurred, one eye), private key, recovery codes
+   (tick used, copy one). Reveal lasts 30 s and ends when the app is left; copies are marked sensitive and cleared
+   after 30 s; tiles show only counts; secret fields are never searched.
+   Still to do: checklist editor, photos and documents in notes, locked notes (per-note password), reminders,
+   version history.
 5. Unlock flow: master password, biometrics, auto-lock, failed-attempt handling
    Done: master password setup/unlock, escalating delay, optional wipe, auto-lock, Security settings.
    Biometrics done: the data key is wrapped by a Keystore AES-GCM key (StrongBox when present) that needs a

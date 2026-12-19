@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aevonex.stashio.data.LabelEntity
+import com.aevonex.stashio.data.NoteType
 import com.aevonex.stashio.ui.theme.LocalPalette
 
 /** Tick the categories a note belongs to. Each tick applies straight away. */
@@ -79,5 +80,24 @@ private fun ActionRow(label: String, color: androidx.compose.ui.graphics.Color, 
     Text(
         label, color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+    )
+}
+
+/** What kind of note to start. */
+@Composable
+fun NewNoteDialog(onPick: (NoteType) -> Unit, onDismiss: () -> Unit) {
+    val p = LocalPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = p.surface,
+        title = { Text("New", color = p.ink) },
+        text = {
+            Column {
+                ActionRow("Note", p.ink) { onPick(NoteType.TEXT) }
+                ActionRow("Wallet recovery phrase", p.ink) { onPick(NoteType.WALLET_PASSPHRASE) }
+                ActionRow("Wallet private key", p.ink) { onPick(NoteType.WALLET_PRIVATE_KEY) }
+                ActionRow("Recovery codes", p.ink) { onPick(NoteType.RECOVERY_CODES) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = p.muted) } },
     )
 }

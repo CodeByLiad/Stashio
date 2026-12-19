@@ -72,4 +72,28 @@ class NotePersisterTest : VaultTestBase() {
         p.save(snap("new", "body"))
         assertEquals(1, repo.get(id)!!.items.size)
     }
+
+    @Test
+    fun secretNoteIsStoredWithItsTypeAndFields() = runBlocking {
+        val repo = newVault().notes
+        val p = NotePersister(repo, null, NoteType.WALLET_PASSPHRASE)
+        p.save(snap())                                   // nothing yet
+        assertNull(p.noteId)
+        p.save(NoteSnapshot("Ledger", "paper copy in the safe", 1, emptySet(), "alpha beta gamma"))
+        val n = repo.get(p.noteId!!)!!.note
+        assertEquals(NoteType.WALLET_PASSPHRASE, n.type)
+        assertEquals("alpha beta gamma", n.fields)
+        assertEquals("paper copy in the safe", n.body)
+        p.save(NoteSnapshot("Ledger", "paper copy in the safe", 1, emptySet(), "alpha beta gamma delta"))
+        assertEquals("alpha beta gamma delta", repo.get(p.noteId!!)!!.note.fields)
+    }
+
+    @Test
+    fun secretFieldsAreNeverFoundBySearch() = runBlocking {
+        val repo = newVault().notes
+        repo.create(NoteType.WALLET_PASSPHRASE, title = "Ledger", body = "visible note", fields = "zebra yacht xenon")
+        assertEquals(0, repo.search("zebra").size)
+        assertEquals(0, repo.search("visible").size)   // secret kinds match on title only
+        assertEquals(1, repo.search("Ledger").size)
+    }
 }

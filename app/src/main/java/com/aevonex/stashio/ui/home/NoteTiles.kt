@@ -4,6 +4,7 @@ package com.aevonex.stashio.ui.home
 import com.aevonex.stashio.data.NoteDetails
 import com.aevonex.stashio.data.NoteRepository
 import com.aevonex.stashio.data.NoteType
+import com.aevonex.stashio.data.secretCount
 import com.aevonex.stashio.richtext.RichDoc
 import com.aevonex.stashio.ui.components.ChecklistLine
 import com.aevonex.stashio.ui.components.Figure
@@ -14,7 +15,9 @@ fun NoteDetails.toTile(): NoteTileModel {
     val n = note
     val searchable = n.type.contentIsSearchable
     val files = attachments.size
+    val secret = secretCount(n.type, n.fields)
     val figure = when {
+        secret != null -> Figure(secret.first, secret.second)
         n.type == NoteType.CHECKLIST && items.isNotEmpty() -> Figure("${items.count { it.checked }}/${items.size}", "done")
         files > 0 -> Figure(files.toString(), if (files == 1) "file" else "files")
         else -> null

@@ -51,7 +51,9 @@ import com.aevonex.stashio.data.NoteRepository
 import com.aevonex.stashio.ui.components.KeyholeMark
 import com.aevonex.stashio.ui.components.NoteActionsDialog
 import com.aevonex.stashio.ui.components.NoteCategoriesDialog
+import com.aevonex.stashio.ui.components.NewNoteDialog
 import com.aevonex.stashio.ui.editor.NotePersister
+import com.aevonex.stashio.ui.editor.SecretNoteScreen
 import com.aevonex.stashio.ui.editor.NoteSnapshot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -100,6 +102,7 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
     var colorFor by remember { mutableStateOf<String?>(null) }
     var categoriesFor by remember { mutableStateOf<String?>(null) }
     var editor by remember { mutableStateOf<EditorTarget?>(null) }
+    var choosingType by remember { mutableStateOf(false) }
 
     val filter: NoteFilter = NoteFilter.builtIn.firstOrNull { it.label == filterKey } ?: categories.firstOrNull { it == filterKey }?.let { NoteFilter.Category(it) } ?: NoteFilter.All
     val shown = visibleNotes(notes, filter, query)
@@ -134,7 +137,7 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
                     color = p.muted, modifier = Modifier.padding(24.dp),
                 )
             }
-            val openNote = { n: NoteTileModel -> if (n.type == NoteType.TEXT && !n.locked) editor = EditorTarget.Existing(n.id) else menuFor = n.id }
+            val openNote = { n: NoteTileModel -> if (n.type != NoteType.CHECKLIST && !n.locked) editor = EditorTarget.Existing(n.id) else menuFor = n.id }
             if (style == StashioStyle.DRAWER) LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
@@ -159,10 +162,12 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
             }
         }
         FloatingActionButton(
-            onClick = { editor = EditorTarget.New }, containerColor = p.primary, contentColor = p.onPrimary,
+            onClick = { choosingType = true }, containerColor = p.primary, contentColor = p.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         ) { Icon(Icons.Filled.Add, contentDescription = "New note") }
     }
+
+    if (choosingType) NewNoteDialog(onPick = { editor = EditorTarget.New(it); choosingType = false }, onDismiss = { choosingType = false })
 
     val menuNote = details?.firstOrNull { it.note.id == menuFor }
     if (menuNote != null) NoteActionsDialog(
@@ -220,7 +225,7 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
 }
 
 private sealed interface EditorTarget {
-    data object New : EditorTarget
+    data class New(val type: NoteType) : EditorTarget
     data class Existing(val id: String) : EditorTarget
 }
 
@@ -239,10 +244,11 @@ private fun NoteEditorHost(
     LaunchedEffect(target) { if (target is EditorTarget.Existing) existing = repo.get(target.id) }
     // An existing note must be loaded before the editor opens, so its text is the starting point.
     if (target is EditorTarget.Existing && existing == null) return
-    val persister = remember(existing) { NotePersister(repo, existing) }
+    val type = if (target is EditorTarget.New) target.type else existing?.note?.type ?: NoteType.TEXT
+    val persister = remember(existing) { NotePersister(repo, existing, type) }
     val start = existing
     var snap by remember {
-        mutableStateOf(NoteSnapshot(start?.note?.title ?: "", start?.note?.body ?: "", start?.note?.color ?: 0, start?.labels?.map { it.id }?.toSet() ?: emptySet()))
+        mutableStateOf(NoteSnapshot(start?.note?.title ?: "", start?.note?.body ?: "", start?.note?.color ?: 0, start?.labels?.map { it.id }?.toSet() ?: emptySet(), start?.note?.fields ?: ""))
     }
     val startTitle = remember(persister) { snap.title }
     val startMarkdown = remember(persister) { snap.markdown }
@@ -259,11 +265,23 @@ private fun NoteEditorHost(
         onDispose { registerFlush(null) }
     }
 
-    NoteEditorScreen(
+    val startFields = remember(persister) { snap.fields }
+    if (type == NoteType.TEXT) NoteEditorScreen(
         initialTitle = startTitle, initialMarkdown = startMarkdown, color = snap.color,
         onChange = { t, m -> snap = snap.copy(title = t, markdown = m); saveSoon(500) },
         onClose = { t, m ->
             snap = snap.copy(title = t, markdown = m)
+            saveJob?.cancel()
+            scope.launch { runCatching { persister.save(snap) }; onClose() }
+        },
+        onColorClick = { pickColor = true },
+        onCategoriesClick = { pickCategories = true },
+    ) else SecretNoteScreen(
+        type = type, initialTitle = startTitle, initialNotes = startMarkdown, initialFields = startFields,
+        color = snap.color, startInEdit = target is EditorTarget.New,
+        onChange = { t, n, f -> snap = snap.copy(title = t, markdown = n, fields = f); saveSoon(500) },
+        onClose = { t, n, f ->
+            snap = snap.copy(title = t, markdown = n, fields = f)
             saveJob?.cancel()
             scope.launch { runCatching { persister.save(snap) }; onClose() }
         },
