@@ -106,6 +106,27 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
         }
     }
 
+    val importFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            busy = true
+            scope.launch {
+                var notes = 0
+                var skipped = 0
+                val importers = com.aevonex.stashio.importing.Importers(repo)
+                try {
+                    for (u in uris) {
+                        val name = context.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
+                        val r = importers.importFile(name) { context.contentResolver.openInputStream(u)!! }
+                        notes += r.notes; skipped += r.skipped
+                    }
+                    message = "Imported $notes note${if (notes == 1) "" else "s"}." + if (skipped > 0) " $skipped file${if (skipped == 1) " was" else "s were"} not notes and skipped." else ""
+                } catch (e: Exception) {
+                    message = "Import stopped: ${e.message ?: e::class.simpleName}. $notes imported before that."
+                } finally { busy = false; tick++ }
+            }
+        }
+    }
+
     fun start(kind: Kind, where: Where) {
         message = null
         op = Op(kind, where)
@@ -183,7 +204,7 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
     val dateFmt = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
-        Header("Backup", onBack)
+        Header("Backup and import", onBack)
         Text(
             health.text, color = if (health.ok) p.ink else p.warn, fontSize = 16.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -216,6 +237,10 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
         HubRow("Test a file", "Checks the password and every byte") { if (!busy) start(Kind.VERIFY, Where.FILE) }
         HubRow("Test the Google Drive copy", "Same check on the copy in Drive") { if (!busy) start(Kind.VERIFY, Where.DRIVE) }
         HubRow("Test the WebDAV copy", "Same check on the server's copy") { if (!busy) start(Kind.VERIFY, Where.DAV) }
+
+        Section("Import")
+        Text("Bring notes in from Google Keep (the .zip from Google Takeout, or its .json files) or from plain .txt and .md files. Nothing is deleted or changed in the source.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        HubRow("Import notes", "Choose Keep export, text or Markdown files") { if (!busy) importFiles.launch(arrayOf("*/*")) }
 
         Section("More")
         HubRow("Sign out of Google", "Forgets the Google sign-in kept in this vault") { drive.signOut(); message = "Signed out of Google." }

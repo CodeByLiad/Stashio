@@ -44,6 +44,37 @@ class MainActivity : FragmentActivity() {
     /** When the app left the screen, on a clock that keeps counting while the phone sleeps and cannot be set back. */
     private var leftAt: Long? = null
 
+    /** Something another app shared to Stashio. Kept only in memory and saved once the vault is open. */
+    private class SharedContent(val subject: String, val text: String, val uris: List<android.net.Uri>)
+
+    private var pendingShare by mutableStateOf<SharedContent?>(null)
+
+    private fun captureShare(i: android.content.Intent?) {
+        i ?: return
+        val uris: List<android.net.Uri> = when (i.action) {
+            android.content.Intent.ACTION_SEND -> listOfNotNull(
+                if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                else @Suppress("DEPRECATION") i.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM),
+            )
+            android.content.Intent.ACTION_SEND_MULTIPLE -> (
+                if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                else @Suppress("DEPRECATION") i.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
+                ).orEmpty()
+            else -> return
+        }
+        val text = i.getStringExtra(android.content.Intent.EXTRA_TEXT).orEmpty()
+        val subject = i.getStringExtra(android.content.Intent.EXTRA_SUBJECT) ?: i.getStringExtra(android.content.Intent.EXTRA_TITLE).orEmpty()
+        if (text.isNotEmpty() || uris.isNotEmpty()) pendingShare = SharedContent(subject, text, uris)
+        // The intent is consumed; rotating or returning to the app must not save it twice.
+        i.action = null
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureShare(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Block screenshots and the recent-apps preview for the whole app from the first frame.
@@ -51,6 +82,7 @@ class MainActivity : FragmentActivity() {
         if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         session = VaultSession.get(this)
+        if (savedInstanceState == null) captureShare(intent)
         val store = AppearanceStore(this)
         setContent {
             val appearance by store.state.collectAsStateWithLifecycle()
@@ -77,6 +109,21 @@ class MainActivity : FragmentActivity() {
                           text = { androidx.compose.material3.Text("${missed.size} wrong password${if (missed.size == 1) " was" else "s were"} typed since you last opened Stashio. The most recent was at ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(missed.last()))}. See all of them under Settings, Security.") },
                           confirmButton = { androidx.compose.material3.TextButton(onClick = { session.intruders.markSeen(System.currentTimeMillis()); missed = emptyList() }) { androidx.compose.material3.Text("OK") } },
                       )
+                      // Save what another app shared, now that the vault is open.
+                      LaunchedEffect(pendingShare, repo) {
+                          val share = pendingShare ?: return@LaunchedEffect
+                          pendingShare = null
+                          runCatching {
+                              val imp = com.aevonex.stashio.importing.Importers(repo)
+                              val title = share.subject.ifBlank { share.text.lineSequence().firstOrNull().orEmpty().take(60) }
+                              val id = imp.createShared(title, share.text)
+                              for (u in share.uris) {
+                                  val name = contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "shared file"
+                                  contentResolver.openInputStream(u)?.use { repo.addAttachment(id, name, contentResolver.getType(u) ?: "application/octet-stream", it) }
+                              }
+                          }.onSuccess { android.widget.Toast.makeText(this@MainActivity, "Saved to Stashio", android.widget.Toast.LENGTH_SHORT).show() }
+                           .onFailure { android.widget.Toast.makeText(this@MainActivity, "Could not save what was shared", android.widget.Toast.LENGTH_LONG).show() }
+                      }
                       // Tell the owner once if the phone looks rooted.
                       var rootNote by remember(repo) { mutableStateOf(!session.inDecoy && com.aevonex.stashio.lock.RootCheck.looksRooted() && !com.aevonex.stashio.lock.AppPrefs(this@MainActivity).rootWarned) }
                       if (rootNote) androidx.compose.material3.AlertDialog(

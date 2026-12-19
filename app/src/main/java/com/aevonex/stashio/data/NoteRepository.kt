@@ -138,6 +138,8 @@ class NoteRepository(
     /** Backups are built from this. */
     fun archive(): com.aevonex.stashio.backup.VaultArchive = com.aevonex.stashio.backup.VaultArchive(dao, attachments)
 
+    suspend fun labelList(): List<LabelEntity> = dao.allLabels()
+
     suspend fun noteCount(): Int = dao.noteCount()
 
     suspend fun lastChange(): Long = dao.lastChange()
