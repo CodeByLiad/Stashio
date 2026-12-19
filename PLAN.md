@@ -63,6 +63,8 @@ types add protection for wallet secrets, recovery codes and anything else.
 - All notes use rich text: bold, italic, strikethrough, headings, bullet and numbered
   lists. Stored as a Markdown subset (readable in exports and backups); search uses a
   plain-text projection. Secret fields (phrase, key, codes) stay plain text on purpose.
+  Built in-house (`richtext/RichDoc.kt`, no library, JVM-tested): the newest editor libraries I
+  found need newer Kotlin/Compose than this project, and our own core keeps the stored format ours.
 - Categories: the row under the search bar starts with built-in All, Wallets, Codes,
   Locked, then the user's own categories, in a row that scrolls sideways (slide to
   reveal more). A trailing "+" creates one; long-press renames, recolours or deletes.

@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,7 +54,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aevonex.stashio.data.NoteType
+import com.aevonex.stashio.richtext.RichDoc
 import com.aevonex.stashio.ui.components.CategoryRow
+import com.aevonex.stashio.ui.editor.NoteEditorScreen
 import com.aevonex.stashio.ui.components.NoteColorPicker
 import com.aevonex.stashio.ui.components.NoteTile
 import com.aevonex.stashio.ui.components.NoteTileModel
@@ -87,13 +91,28 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
     var filterKey by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     var colorFor by remember { mutableStateOf<String?>(null) }
+    var openNote by rememberSaveable { mutableStateOf<String?>(null) }
+    // Stored Markdown per note. Only plain text notes are rich; secret notes never go through the editor.
+    val bodies = remember { mutableStateMapOf<String, String>() }
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
 
     val filter: NoteFilter = NoteFilter.builtIn.firstOrNull { it.label == filterKey } ?: categories.firstOrNull { it == filterKey }?.let { NoteFilter.Category(it) } ?: NoteFilter.All
     val shown = visibleNotes(notes, filter, query)
 
-    Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+    val open = notes.firstOrNull { it.id == openNote }
+    if (open != null) NoteEditorScreen(
+        initialTitle = open.title,
+        initialMarkdown = bodies[open.id] ?: open.preview,
+        color = open.color,
+        onSave = { title, md ->
+            bodies[open.id] = md
+            val i = notes.indexOfFirst { it.id == open.id }
+            if (i >= 0) notes[i] = notes[i].copy(title = title.ifBlank { notes[i].title }, preview = RichDoc.plainTextOf(md))
+            openNote = null
+        },
+        onColorClick = { colorFor = open.id },
+    ) else Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             KeyholeMark()
             Text("Stashio", color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).weight(1f))
@@ -120,7 +139,7 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy((-30).dp),
         ) {
             itemsIndexed(shown, key = { _, n -> n.id }) { i, n ->
-                NoteTile(n, position = i, modifier = Modifier.fillMaxWidth().padding(start = if (i % 2 == 0) 0.dp else 10.dp, end = if (i % 2 == 0) 10.dp else 0.dp), onClick = { colorFor = n.id }, onLongClick = { colorFor = n.id })
+                NoteTile(n, position = i, modifier = Modifier.fillMaxWidth().padding(start = if (i % 2 == 0) 0.dp else 10.dp, end = if (i % 2 == 0) 10.dp else 0.dp), onClick = { if (n.type == NoteType.TEXT && !n.locked) openNote = n.id else colorFor = n.id }, onLongClick = { colorFor = n.id })
             }
         } else LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),
@@ -132,7 +151,7 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
             itemsIndexed(shown, key = { _, n -> n.id }, span = { i, n ->
                 if (style == StashioStyle.MOSAIC && n.pinned && i == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
             }) { i, n ->
-                NoteTile(n, position = i, wide = style == StashioStyle.MOSAIC && n.pinned && i == 0, onClick = { colorFor = n.id }, onLongClick = { colorFor = n.id })
+                NoteTile(n, position = i, wide = style == StashioStyle.MOSAIC && n.pinned && i == 0, onClick = { if (n.type == NoteType.TEXT && !n.locked) openNote = n.id else colorFor = n.id }, onLongClick = { colorFor = n.id })
             }
         }
     }
