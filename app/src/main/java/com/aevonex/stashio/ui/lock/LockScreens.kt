@@ -60,7 +60,7 @@ import com.aevonex.stashio.lock.LockPolicy
 import com.aevonex.stashio.lock.PasswordRules
 import com.aevonex.stashio.lock.UnlockResult
 import com.aevonex.stashio.lock.VaultSession
-import com.aevonex.stashio.ui.home.KeyholeMark
+import com.aevonex.stashio.ui.components.KeyholeMark
 import com.aevonex.stashio.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

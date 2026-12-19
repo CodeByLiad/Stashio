@@ -54,6 +54,9 @@ class NoteRepository(
 
     suspend fun setPinned(id: String, pinned: Boolean) = dao.setPinned(id, pinned)
 
+    /** Colour is a look, not an edit: the note keeps its place in the list. */
+    suspend fun setColor(id: String, color: Int) = dao.setColor(id, color)
+
     suspend fun setArchived(id: String, archived: Boolean) = dao.setArchived(id, archived)
 
     suspend fun moveToTrash(id: String) = dao.setTrashedAt(id, now())

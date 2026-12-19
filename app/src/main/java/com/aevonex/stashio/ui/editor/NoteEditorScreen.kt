@@ -22,7 +22,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,32 +37,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aevonex.stashio.ui.theme.LocalPalette
+import kotlinx.coroutines.flow.drop
 import com.aevonex.stashio.ui.theme.NoteSwatches
 
 /**
  * Edit one text note. The note's own colour is the page, so what you edit looks like the card you will see.
- * [onSave] receives the title and the body as stored Markdown; going back also saves, as Keep does.
+ * [onChange] is called with the title and the body (stored Markdown) after every edit, so the host can save as the
+ * user types; [onClose] is called when the user goes back, with the final content.
  */
 @Composable
 fun NoteEditorScreen(
     initialTitle: String,
     initialMarkdown: String,
     color: Int,
-    onSave: (title: String, markdown: String) -> Unit,
+    onChange: (title: String, markdown: String) -> Unit,
+    onClose: (title: String, markdown: String) -> Unit,
     onColorClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
 ) {
     val p = LocalPalette.current
     val (bg, ink) = NoteSwatches.resolve(color, p)
     var title by remember { mutableStateOf(initialTitle) }
     val state = rememberRichEditorState(initialMarkdown)
-    BackHandler { onSave(title.trim(), state.markdown) }
+    val latestOnChange by rememberUpdatedState(onChange)
+    LaunchedEffect(state) { snapshotFlow { title to state.markdown }.drop(1).collect { (t, m) -> latestOnChange(t, m) } }
+    BackHandler { onClose(title.trim(), state.markdown) }
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onSave(title.trim(), state.markdown) }) {
+            IconButton(onClick = { onClose(title.trim(), state.markdown) }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Save and go back", tint = ink)
             }
             Text("", Modifier.weight(1f))
+            TextButton(onClick = onCategoriesClick) { Text("Categories", color = ink) }
             TextButton(onClick = onColorClick) { Text("Colour", color = ink) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {

@@ -196,9 +196,16 @@ class VaultSession private constructor(context: Context) {
         bioFile.delete()
     }
 
+    /**
+     * Set by an open editor so that locking never throws away what is being typed: [lock] runs it first, while the
+     * database is still open. It must be quick; it is given a few seconds at most.
+     */
+    @Volatile var flushDraft: (suspend () -> Unit)? = null
+
     fun lock() {
         val s = _state.value
         if (s is SessionState.Unlocked) {
+            flushDraft?.let { flush -> runCatching { kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(3_000) { flush() } } } }
             _state.value = SessionState.Locked
             s.vault.close()
         }

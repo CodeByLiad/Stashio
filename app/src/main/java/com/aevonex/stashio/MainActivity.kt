@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +20,10 @@ import com.aevonex.stashio.lock.AutoLock
 import com.aevonex.stashio.lock.AutoLockOption
 import com.aevonex.stashio.lock.SessionState
 import com.aevonex.stashio.lock.VaultSession
-import com.aevonex.stashio.ui.home.HomePreviewScreen
-import com.aevonex.stashio.ui.lock.BioSupport
+import com.aevonex.stashio.ui.home.ArchiveScreen
+import com.aevonex.stashio.ui.home.HomeScreen
+import com.aevonex.stashio.ui.home.collectSafely
+import com.aevonex.stashio.ui.home.TrashScreen
 import com.aevonex.stashio.ui.lock.SetupScreen
 import com.aevonex.stashio.ui.lock.biometricSupport
 import com.aevonex.stashio.ui.lock.showBiometricPrompt
@@ -30,8 +33,9 @@ import com.aevonex.stashio.ui.settings.SecurityScreen
 import com.aevonex.stashio.ui.settings.SettingsHub
 import com.aevonex.stashio.ui.theme.AppearanceStore
 import com.aevonex.stashio.ui.theme.StashioTheme
+import kotlinx.coroutines.launch
 
-private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY }
+private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, ARCHIVE, TRASH }
 
 class MainActivity : FragmentActivity() {
     private lateinit var session: VaultSession
@@ -54,15 +58,33 @@ class MainActivity : FragmentActivity() {
             // Whatever the user was doing, a lock always lands on the lock screen and the next unlock on Home.
             LaunchedEffect(state is SessionState.Unlocked) { if (state !is SessionState.Unlocked) route = Route.HOME }
             BackHandler(enabled = route != Route.HOME && state is SessionState.Unlocked) {
-                route = if (route == Route.APPEARANCE || route == Route.SECURITY) Route.SETTINGS else Route.HOME
+                route = if (route == Route.SETTINGS) Route.HOME else Route.SETTINGS
             }
             StashioTheme(appearance) {
                 when (state) {
                     SessionState.NeedsSetup -> SetupScreen(session)
                     SessionState.Locked -> UnlockScreen(session)
-                    is SessionState.Unlocked -> when (route) {
-                        Route.HOME -> HomePreviewScreen(onOpenSettings = { route = Route.SETTINGS })
-                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, { route = Route.HOME })
+                    is SessionState.Unlocked -> {
+                      val repo = (state as SessionState.Unlocked).vault.notes
+                      // Once per unlock: delete notes that sat in the trash for 30 days and files nothing refers to.
+                      LaunchedEffect(repo) { runCatching { repo.purgeExpiredTrash(); repo.sweepOrphanFiles() } }
+                      when (route) {
+                        Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
+                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                        Route.ARCHIVE -> {
+                            val scope = rememberCoroutineScope()
+                            val list by repo.archived.collectSafely(repo, emptyList())
+                            ArchiveScreen(list, { id -> scope.launch { repo.setArchived(id, false) } }, { id -> scope.launch { repo.moveToTrash(id) } }, { route = Route.SETTINGS })
+                        }
+                        Route.TRASH -> {
+                            val scope = rememberCoroutineScope()
+                            val list by repo.trash.collectSafely(repo, emptyList())
+                            TrashScreen(
+                                list, System.currentTimeMillis(),
+                                { id -> scope.launch { repo.restore(id) } }, { id -> scope.launch { repo.deleteForever(id) } },
+                                { scope.launch { repo.emptyTrash() } }, { route = Route.SETTINGS },
+                            )
+                        }
                         Route.APPEARANCE -> AppearanceScreen(appearance, onChange = { store.update(it) }, onBack = { route = Route.SETTINGS })
                         Route.SECURITY -> {
                             var bioOn by remember { mutableStateOf(session.biometricsEnabled()) }
@@ -74,6 +96,7 @@ class MainActivity : FragmentActivity() {
                                 onLockNow = { session.lock() }, onBack = { route = Route.SETTINGS },
                             )
                         }
+                      }
                     }
                 }
             }

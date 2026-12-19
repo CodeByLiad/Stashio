@@ -104,6 +104,9 @@ abstract class NoteDao {
     @Query("UPDATE notes SET pinned = :pinned WHERE id = :id")
     abstract suspend fun setPinned(id: String, pinned: Boolean)
 
+    @Query("UPDATE notes SET color = :color WHERE id = :id")
+    abstract suspend fun setColor(id: String, color: Int)
+
     @Query("UPDATE notes SET archived = :archived WHERE id = :id")
     abstract suspend fun setArchived(id: String, archived: Boolean)
 

@@ -43,7 +43,7 @@ import com.aevonex.stashio.lock.LockStore
 import com.aevonex.stashio.ui.theme.LocalPalette
 
 @Composable
-private fun Header(title: String, onBack: () -> Unit) {
+internal fun Header(title: String, onBack: () -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = p.ink) }
@@ -52,12 +52,14 @@ private fun Header(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsHub(onAppearance: () -> Unit, onSecurity: () -> Unit, onBack: () -> Unit) {
+fun SettingsHub(onAppearance: () -> Unit, onSecurity: () -> Unit, onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Header("Settings", onBack)
         HubRow("Appearance", "Style, colour theme, light or dark", onAppearance)
         HubRow("Security", "Auto-lock, wrong password limits, lock now", onSecurity)
+        HubRow("Archive", "Notes you put away without deleting", onArchive)
+        HubRow("Trash", "Deleted notes stay for 30 days", onTrash)
     }
 }
 
