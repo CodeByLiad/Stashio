@@ -43,4 +43,18 @@ class NotePersister(private val repo: NoteRepository, existing: NoteDetails?, pr
         if (type == NoteType.CHECKLIST && (before == null || before.items != s.items)) repo.setChecklist(id, s.items)
         last = s
     }
+
+    /** Makes sure the note exists in the database (even while still blank) so something can be attached to it. */
+    suspend fun ensureCreated(s: NoteSnapshot): String {
+        save(s)
+        noteId?.let { return it }
+        return lock.withLock {
+            noteId ?: repo.create(type, s.title, s.markdown, s.fields, s.color).also { id ->
+                noteId = id
+                if (s.labelIds.isNotEmpty()) repo.setNoteLabels(id, s.labelIds.toList())
+                if (type == NoteType.CHECKLIST) repo.setChecklist(id, s.items)
+                last = s
+            }
+        }
+    }
 }

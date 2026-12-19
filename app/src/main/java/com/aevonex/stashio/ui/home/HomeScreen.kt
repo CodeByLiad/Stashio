@@ -53,6 +53,7 @@ import com.aevonex.stashio.ui.components.KeyholeMark
 import com.aevonex.stashio.ui.components.NoteActionsDialog
 import com.aevonex.stashio.ui.components.NoteCategoriesDialog
 import com.aevonex.stashio.ui.components.NewNoteDialog
+import com.aevonex.stashio.ui.editor.AttachmentsDialog
 import com.aevonex.stashio.ui.editor.ChecklistScreen
 import com.aevonex.stashio.ui.editor.NotePersister
 import com.aevonex.stashio.ui.editor.SecretNoteScreen
@@ -257,6 +258,9 @@ private fun NoteEditorHost(
     var saveJob by remember { mutableStateOf<Job?>(null) }
     var pickColor by remember { mutableStateOf(false) }
     var pickCategories by remember { mutableStateOf(false) }
+    var showFiles by remember { mutableStateOf(false) }
+    var files by remember(persister) { mutableStateOf(start?.attachments ?: emptyList()) }
+    val canAttach = type == NoteType.TEXT || type == NoteType.CHECKLIST
 
     fun saveSoon(delayMs: Long) {
         saveJob?.cancel()
@@ -268,6 +272,7 @@ private fun NoteEditorHost(
     }
 
     val startFields = remember(persister) { snap.fields }
+    androidx.compose.foundation.layout.Box {
     if (type == NoteType.CHECKLIST) ChecklistScreen(
         initialTitle = startTitle, initialItems = snap.items, color = snap.color,
         onChange = { t, i -> snap = snap.copy(title = t, items = i); saveSoon(500) },
@@ -299,6 +304,17 @@ private fun NoteEditorHost(
         },
         onColorClick = { pickColor = true },
         onCategoriesClick = { pickCategories = true },
+    )
+    if (canAttach) androidx.compose.material3.TextButton(
+        onClick = { showFiles = true },
+        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp, top = 4.dp),
+    ) { Text(if (files.isEmpty()) "Attach" else "Files (${files.size})", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
+    }
+    if (showFiles) AttachmentsDialog(
+        repo = repo, attachments = files,
+        ensureNote = { persister.ensureCreated(snap) },
+        onChanged = { persister.noteId?.let { id -> files = repo.get(id)?.attachments?.sortedBy { it.position } ?: emptyList() } },
+        onDismiss = { showFiles = false },
     )
     if (pickColor) NoteColorPicker(
         current = snap.color,

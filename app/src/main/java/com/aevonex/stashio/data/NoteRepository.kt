@@ -98,6 +98,14 @@ class NoteRepository(
             }
         }
 
+    /** Decrypts a whole attachment into memory (photos, small files). Refuses anything over [maxBytes]. */
+    suspend fun attachmentBytes(attachmentId: String, maxBytes: Int = AttachmentStore.DEFAULT_MAX_IN_MEMORY): ByteArray =
+        withContext(Dispatchers.IO) { attachments.readBytes(attachmentId, maxBytes) }
+
+    /** Decrypts an attachment into [out], for saving a copy outside the vault. */
+    suspend fun copyAttachmentTo(attachmentId: String, out: java.io.OutputStream) =
+        withContext(Dispatchers.IO) { attachments.read(attachmentId, out) }
+
     suspend fun removeAttachment(attachmentId: String) {
         dao.deleteAttachment(attachmentId)
         deleteFiles(listOf(attachmentId))
