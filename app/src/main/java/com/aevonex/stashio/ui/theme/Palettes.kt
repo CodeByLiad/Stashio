@@ -17,7 +17,7 @@ class Palette(
     val tile: Color,
     val ink: Color,
     val muted: Color,
-    /** Outlines (Sticker style) and hairlines. */
+    /** Outlines (Scrapbook style) and hairlines. */
     val line: Color,
     val primary: Color,
     val onPrimary: Color,

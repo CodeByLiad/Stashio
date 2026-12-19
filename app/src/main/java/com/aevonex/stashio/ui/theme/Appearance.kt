@@ -6,16 +6,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The four interface styles. The user switches between them in Settings > Appearance. */
+/** The five interface styles. The user switches between them in Settings > Appearance. */
 enum class StashioStyle(val label: String, val blurb: String) {
-    STICKER("Sticker sheet", "Outlined tiles with uneven corners, a little crooked"),
-    BENTO("Bento", "Tiles of different sizes, each led by a big count"),
-    MATERIAL("Material You", "Plain Material 3 tonal cards, the most familiar"),
-    SHAPES("Shape tiles", "A big shape cropped into every tile's corner"),
+    SCRAPBOOK("Scrapbook", "Outlined tiles with uneven corners, a little crooked"),
+    MOSAIC("Mosaic", "Tiles of different sizes, each led by a big count"),
+    TONAL("Tonal", "Plain Material 3 tonal cards, the most familiar"),
+    PEBBLE("Pebble", "A big shape cropped into every tile's corner"),
+    DRAWER("Drawer", "One column of notes stacked like folders in a drawer"),
 }
 
 data class Appearance(
-    val style: StashioStyle = StashioStyle.BENTO,
+    val style: StashioStyle = StashioStyle.MOSAIC,
     val accent: Accent = Accent.OCEAN,
     val mode: ThemeMode = ThemeMode.SYSTEM,
 ) {

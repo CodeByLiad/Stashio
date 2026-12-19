@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,12 +69,17 @@ data class NoteTileModel(
 }
 
 private fun tileShape(style: StashioStyle, position: Int) = when (style) {
-    StashioStyle.STICKER ->
+    StashioStyle.SCRAPBOOK ->
         if (position % 2 == 0) RoundedCornerShape(30.dp, 10.dp, 30.dp, 10.dp) else RoundedCornerShape(10.dp, 30.dp, 10.dp, 30.dp)
-    StashioStyle.BENTO -> RoundedCornerShape(26.dp)
-    StashioStyle.MATERIAL -> RoundedCornerShape(16.dp)
-    StashioStyle.SHAPES -> RoundedCornerShape(32.dp)
+    StashioStyle.MOSAIC -> RoundedCornerShape(26.dp)
+    StashioStyle.TONAL -> RoundedCornerShape(16.dp)
+    StashioStyle.PEBBLE -> RoundedCornerShape(32.dp)
+    // Square bottom: the next folder in the stack slides up over it.
+    StashioStyle.DRAWER -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
 }
+
+/** One line of what is inside, for styles that show a single line. */
+fun NoteTileModel.summary(): String = figure?.let { "${it.big} ${it.small}" } ?: preview
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -91,24 +98,35 @@ fun NoteTile(
     val shape = tileShape(style, position)
 
     var m = modifier
-    if (style == StashioStyle.STICKER) {
+    if (style == StashioStyle.SCRAPBOOK) {
         m = m.graphicsLayer { rotationZ = if (position % 2 == 0) -1f else 1.2f }
     }
     m = m.clip(shape).background(bg, shape)
-    if (style == StashioStyle.STICKER) m = m.border(2.dp, palette.line, shape)
-    if (style == StashioStyle.SHAPES) m = m.drawBehind { drawTileShape(position, ink.copy(alpha = 0.13f)) }
+    if (style == StashioStyle.SCRAPBOOK) m = m.border(2.dp, palette.line, shape)
+    if (style == StashioStyle.PEBBLE) m = m.drawBehind { drawTileShape(position, ink.copy(alpha = 0.13f)) }
     if (onClick != null || onLongClick != null) m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
 
-    Column(m.padding(if (style == StashioStyle.MATERIAL) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val inset = when (style) {
+        StashioStyle.TONAL -> PaddingValues(14.dp)
+        // Extra room at the foot: the next folder covers the bottom 30dp of this one.
+        StashioStyle.DRAWER -> PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 42.dp)
+        else -> PaddingValues(16.dp)
+    }
+    Column(m.padding(inset), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val figure = note.figure
         when (style) {
-            StashioStyle.BENTO, StashioStyle.SHAPES -> {
+            StashioStyle.DRAWER -> {
+                Text(note.title, color = ink, fontSize = 21.sp, fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val line = note.summary()
+                if (line.isNotEmpty()) Text(line, color = secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            StashioStyle.MOSAIC, StashioStyle.PEBBLE -> {
                 Text(
                     note.title, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    fontSize = if (style == StashioStyle.SHAPES) 17.sp else 13.5.sp,
-                    fontWeight = if (style == StashioStyle.SHAPES) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    lineHeight = if (style == StashioStyle.SHAPES) 18.sp else 17.sp,
-                    modifier = Modifier.padding(end = if (style == StashioStyle.SHAPES) 28.dp else 0.dp),
+                    fontSize = if (style == StashioStyle.PEBBLE) 17.sp else 13.5.sp,
+                    fontWeight = if (style == StashioStyle.PEBBLE) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    lineHeight = if (style == StashioStyle.PEBBLE) 18.sp else 17.sp,
+                    modifier = Modifier.padding(end = if (style == StashioStyle.PEBBLE) 28.dp else 0.dp),
                 )
                 Spacer(Modifier.heightIn(min = if (wide) 10.dp else 18.dp))
                 if (figure != null) {

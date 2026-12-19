@@ -75,13 +75,13 @@ private fun Modifier.chipLook(selected: Boolean): Modifier {
     val p = LocalPalette.current
     val style = LocalStyle.current
     val shape = when (style) {
-        StashioStyle.MATERIAL -> RoundedCornerShape(10.dp)
-        StashioStyle.BENTO -> RoundedCornerShape(16.dp)
+        StashioStyle.TONAL -> RoundedCornerShape(10.dp)
+        StashioStyle.MOSAIC -> RoundedCornerShape(16.dp)
         else -> RoundedCornerShape(50)
     }
     var m = this.clip(shape).background(if (selected) p.primary else p.surface, shape)
-    if (!selected && (style == StashioStyle.STICKER || style == StashioStyle.MATERIAL)) {
-        m = m.border(if (style == StashioStyle.STICKER) 2.dp else 1.dp, if (style == StashioStyle.STICKER) p.line else p.muted.copy(alpha = 0.5f), shape)
+    if (!selected && (style == StashioStyle.SCRAPBOOK || style == StashioStyle.TONAL)) {
+        m = m.border(if (style == StashioStyle.SCRAPBOOK) 2.dp else 1.dp, if (style == StashioStyle.SCRAPBOOK) p.line else p.muted.copy(alpha = 0.5f), shape)
     }
     return m
 }

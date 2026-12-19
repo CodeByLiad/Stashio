@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -111,7 +113,16 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
                 color = p.muted, modifier = Modifier.padding(24.dp),
             )
         }
-        LazyVerticalStaggeredGrid(
+        if (style == StashioStyle.DRAWER) LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            // Negative spacing makes each folder slide up over the one above; later ones draw on top.
+            verticalArrangement = Arrangement.spacedBy((-30).dp),
+        ) {
+            itemsIndexed(shown, key = { _, n -> n.id }) { i, n ->
+                NoteTile(n, position = i, modifier = Modifier.fillMaxWidth().padding(start = if (i % 2 == 0) 0.dp else 10.dp, end = if (i % 2 == 0) 10.dp else 0.dp), onClick = { colorFor = n.id }, onLongClick = { colorFor = n.id })
+            }
+        } else LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -119,9 +130,9 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             itemsIndexed(shown, key = { _, n -> n.id }, span = { i, n ->
-                if (style == StashioStyle.BENTO && n.pinned && i == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
+                if (style == StashioStyle.MOSAIC && n.pinned && i == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
             }) { i, n ->
-                NoteTile(n, position = i, wide = style == StashioStyle.BENTO && n.pinned && i == 0, onClick = { colorFor = n.id }, onLongClick = { colorFor = n.id })
+                NoteTile(n, position = i, wide = style == StashioStyle.MOSAIC && n.pinned && i == 0, onClick = { colorFor = n.id }, onLongClick = { colorFor = n.id })
             }
         }
     }
@@ -163,7 +174,7 @@ fun HomePreviewScreen(onOpenSettings: () -> Unit) {
 private fun SearchField(query: String, onChange: (String) -> Unit) {
     val p = LocalPalette.current
     val style = LocalStyle.current
-    val shape = if (style == StashioStyle.MATERIAL) RoundedCornerShape(28.dp) else RoundedCornerShape(18.dp)
+    val shape = if (style == StashioStyle.TONAL) RoundedCornerShape(28.dp) else RoundedCornerShape(18.dp)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(p.surface, shape).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),

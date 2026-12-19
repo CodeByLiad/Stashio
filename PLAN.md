@@ -52,10 +52,10 @@ types add protection for wallet secrets, recovery codes and anything else.
 - Restore: choose merge or replace
 
 **Appearance (Settings > Appearance, switches live, no restart)**
-- Four interface styles, all shipped, user picks one and can change any time:
-  Sticker sheet (outlined, slightly crooked tiles), Bento (mixed-size tiles with a big
-  count), Material You (stock Material 3 tonal cards), Shape tiles (big cropped shape
-  per tile). Mockups: `design/style-directions.html` and `design/pastel-takes.html`.
+- Five interface styles, all shipped, user picks one and can change any time:
+  Scrapbook (outlined, slightly crooked tiles), Mosaic (mixed-size tiles with a big
+  count), Tonal (stock Material 3 cards), Pebble (big cropped shape per tile), Drawer
+  (one column stacked like folders). Mockups: `design/style-directions.html` and `design/pastel-takes.html`.
 - Six accent themes (Ocean, Meadow, Apricot, Rose, Sunbeam, Graphite), each with a
   light and a dark palette; light / dark / follow-system switch is separate.
 - Per-note background: 8 swatches plus "default". The note stores a swatch index, not

@@ -80,6 +80,10 @@ fun AppearanceScreen(appearance: Appearance, onChange: ((Appearance) -> Appearan
                     SegmentedButton(
                         selected = appearance.mode == m, onClick = { onChange { it.copy(mode = m) } },
                         shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = p.primary, activeContentColor = p.onPrimary, activeBorderColor = p.primary,
+                            inactiveContainerColor = p.surface, inactiveContentColor = p.ink, inactiveBorderColor = p.muted.copy(alpha = 0.5f),
+                        ),
                         label = { Text(label) },
                     )
                 }
@@ -109,9 +113,15 @@ private fun StyleCard(style: StashioStyle, selected: Boolean, onClick: () -> Uni
     ) {
         // The preview is the real tile in that style, so it cannot drift from what the app shows.
         CompositionLocalProvider(LocalStyle provides style) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val a = SampleNotes.notes[1]; val b = SampleNotes.notes[3]
-                val previewHeight = if (style == StashioStyle.BENTO || style == StashioStyle.SHAPES) 160.dp else 132.dp
+            val a = SampleNotes.notes[1]; val b = SampleNotes.notes[3]
+            if (style == StashioStyle.DRAWER) {
+                // Two folders, the second sliding up over the first, as in the real list.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy((-30).dp)) {
+                    NoteTile(a, position = 0, modifier = Modifier.fillMaxWidth().padding(end = 10.dp))
+                    NoteTile(b, position = 1, modifier = Modifier.fillMaxWidth().padding(start = 10.dp))
+                }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val previewHeight = if (style == StashioStyle.MOSAIC || style == StashioStyle.PEBBLE) 176.dp else 132.dp
                 NoteTile(a, position = 0, modifier = Modifier.weight(1f).height(previewHeight))
                 NoteTile(b, position = 1, modifier = Modifier.weight(1f).height(previewHeight))
             }

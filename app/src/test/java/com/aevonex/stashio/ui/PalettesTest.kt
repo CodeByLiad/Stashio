@@ -74,14 +74,15 @@ class PalettesTest {
         assertEquals(NoteSwatches.swatches(false).map { it.label }, NoteSwatches.swatches(true).map { it.label })
     }
 
-    @Test fun sixAccentsAndFourStyles() {
+    @Test fun sixAccentsAndFiveStyles() {
         assertEquals(6, Accent.entries.size)
-        assertEquals(4, StashioStyle.entries.size)
+        assertEquals(5, StashioStyle.entries.size)
+        assertEquals(5, StashioStyle.entries.map { it.label }.toSet().size)
     }
 
     @Test fun appearanceDecodeKeepsKnownValues() {
-        val a = Appearance.decode("SHAPES", "ROSE", "DARK")
-        assertEquals(StashioStyle.SHAPES, a.style)
+        val a = Appearance.decode("PEBBLE", "ROSE", "DARK")
+        assertEquals(StashioStyle.PEBBLE, a.style)
         assertEquals(Accent.ROSE, a.accent)
         assertEquals(ThemeMode.DARK, a.mode)
     }
@@ -90,8 +91,8 @@ class PalettesTest {
         assertEquals(Appearance(), Appearance.decode(null, null, null))
         assertEquals(Appearance(), Appearance.decode("HOLOGRAM", "NEON", "AUTO"))
         // One bad value does not discard the good ones.
-        val a = Appearance.decode("STICKER", "nope", "LIGHT")
-        assertEquals(StashioStyle.STICKER, a.style)
+        val a = Appearance.decode("SCRAPBOOK", "nope", "LIGHT")
+        assertEquals(StashioStyle.SCRAPBOOK, a.style)
         assertEquals(Appearance().accent, a.accent)
         assertEquals(ThemeMode.LIGHT, a.mode)
     }

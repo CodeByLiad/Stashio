@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 val LocalPalette = staticCompositionLocalOf<Palette> { Accent.OCEAN.light }
-val LocalStyle = staticCompositionLocalOf { StashioStyle.BENTO }
+val LocalStyle = staticCompositionLocalOf { StashioStyle.MOSAIC }
 
 @Composable
 fun StashioTheme(appearance: Appearance, content: @Composable () -> Unit) {
