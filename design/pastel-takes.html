@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stashio pastel tiles takes</title>
+<meta name="claude:search" content="Five bolder variations of a pastel-tile interface for Stashio, an encrypted notes and wallet-secrets vault for Android. Phone mockups of a notes home, a recovery phrase with all words blurred behind one eye button, and an unlock screen. Also called style options or moodboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;500;600&family=Public+Sans:wght@400;500;600&family=Roboto+Flex:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Outfit:wght@400;500;600;700&family=Gabarito:wght@400..900&family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: neutral page ground so the six phones carry all the colour. One accent for page chrome.
+   Layout: intro, one band per direction (text left, three phones right), summary table. */
+:root{
+  --pg-bg:#EFEFEC; --pg-ink:#17181A; --pg-mute:#5E6166; --pg-line:#D8D8D3; --pg-card:#FAFAF8; --pg-accent:#1D5FBF;
+  --pg-font:"Instrument Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--pg-bg);color:var(--pg-ink);font:16px/1.55 var(--pg-font)}
+a{color:var(--pg-accent)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{padding:56px 0 32px}
+header.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.03em;margin:0 0 14px;max-width:16em;text-wrap:balance}
+header.hero p{max-width:64ch;margin:0 0 10px;color:var(--pg-mute)}
+.how{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-size:14px}
+.how span b{font-weight:600}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}
+nav.jump a{padding:7px 14px;border-radius:99px;background:var(--pg-card);border:1px solid var(--pg-line);text-decoration:none;color:var(--pg-ink);font-size:14px;font-weight:500}
+nav.jump a:hover{border-color:var(--pg-ink)}
+section.dir{padding:48px 0;border-top:1px solid var(--pg-line)}
+.dir-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:40px;align-items:start}
+.dir-text h2{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.dir-text .tag{color:var(--pg-mute);margin:0 0 18px;font-size:15px}
+.dir-text dl{margin:0;display:grid;gap:12px}
+.dir-text dt{font-size:13px;font-weight:600;color:var(--pg-mute);margin-bottom:2px}
+.dir-text dd{margin:0;font-size:15px}
+.sw{display:flex;gap:6px;margin-top:18px}
+.sw i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
+.refs{margin-top:16px;font-size:13px;color:var(--pg-mute)}
+.phones{display:flex;gap:20px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.cap{font-size:13px;color:var(--pg-mute);margin:8px 0 0;text-align:center}
+.pcol{flex:none}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0 0}
+table.sum th,table.sum td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--pg-line);vertical-align:top}
+table.sum th{font-weight:600;color:var(--pg-mute);font-size:13px}
+.tbl-wrap{overflow-x:auto}
+footer.end{padding:40px 0 72px;border-top:1px solid var(--pg-line)}
+footer.end h2{font-size:26px;margin:0 0 10px;letter-spacing:-.02em}
+footer.end p{max-width:64ch;color:var(--pg-mute);margin:0 0 8px}
+@media(max-width:900px){.dir-grid{grid-template-columns:1fr;gap:24px}}
+
+/* ---------- phone shell ---------- */
+.phone{width:300px;height:610px;border-radius:38px;border:7px solid #17181A;background:var(--bg);color:var(--ink);font-family:var(--font);position:relative;overflow:hidden;flex:none;font-size:14px;line-height:1.35}
+.phone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:where(.phone button){font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.sb{display:flex;justify-content:space-between;padding:10px 20px 6px;font-size:12px;font-weight:600;color:var(--ink)}
+.scr{height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:96px}
+.scr::-webkit-scrollbar{display:none}
+.pad{padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand b{font-size:19px;letter-spacing:-.01em}
+.mark{width:22px;height:22px;stroke:none!important;fill:var(--accent)!important}
+.chips{display:flex;gap:6px;padding:8px 16px 10px;overflow:hidden}
+.chips span{padding:5px 11px;border-radius:var(--chip-r,99px);font-size:12.5px;white-space:nowrap;color:var(--muted)}
+.chips span.on{background:var(--chip-on-bg);color:var(--chip-on-ink);font-weight:600}
+.search{margin:4px 16px 4px;padding:10px 14px;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13.5px;background:var(--field);border-radius:var(--field-r,12px)}
+.notes{padding:4px 16px 0}
+.note{position:relative}
+.note h4{margin:0 0 5px;font-size:14.5px;line-height:1.25}
+.note .line{display:none;color:var(--muted);font-size:12.5px}
+.note footer{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.note footer svg{width:13px;height:13px}
+.note footer .sp{flex:1}
+.note .pin{position:absolute;top:10px;right:10px;width:14px;height:14px;color:var(--muted)}
+.full ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.full li{display:flex;gap:7px;align-items:center}
+.full li i{width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;opacity:.55;flex:none}
+.full li.d{text-decoration:line-through;opacity:.55}
+.full li.d i{background:currentColor}
+.full p{margin:0;font-size:12.5px;opacity:.85}
+.mask{display:grid;gap:5px;padding:2px 0}
+.mask s{display:block;height:8px;border-radius:4px;background:currentColor;opacity:.28;filter:blur(2.5px);text-decoration:none}
+.mask s:nth-child(2){width:78%}.mask s:nth-child(3){width:52%}
+.thumbs{display:flex;gap:5px}
+.thumbs b{flex:1;height:44px;border-radius:var(--thumb-r,6px);background:currentColor;opacity:.16}
+.thumbs b:nth-child(2){opacity:.28}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.8}
+.codes u{text-decoration:none}.codes u.x{text-decoration:line-through;opacity:.45}
+.fab{position:absolute;right:16px;bottom:18px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.nav{display:none;position:absolute;left:0;right:0;bottom:0}
+.nav span{flex:1;text-align:center;font-size:11.5px;color:var(--muted)}
+.nav span.on{color:var(--ink);font-weight:600}
+
+/* secret screen */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px}
+.bar .ibtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:99px}
+.s-head{padding:6px 16px 14px}
+.s-head h2{margin:0 0 3px;font-size:21px;line-height:1.15;letter-spacing:-.015em}
+.s-head p{margin:0;color:var(--muted);font-size:12.5px}
+.vault-row{display:flex;gap:10px;align-items:center;margin:0 16px;padding:14px 12px 14px 14px;background:var(--panel);border-radius:var(--panel-r,16px)}
+.words{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;min-width:0}
+.word{display:flex;gap:6px;align-items:baseline;font-size:14px;min-width:0}
+.word i{font-style:normal;color:var(--muted);font-size:11px;width:16px;text-align:right;flex:none}
+.word b{font-weight:500;filter:blur(7px);transition:filter .18s;user-select:none;-webkit-user-select:none}
+.phone.revealed .word b{filter:none;user-select:text;-webkit-user-select:text}
+.eye{width:46px;height:46px;border-radius:var(--eye-r,99px);background:var(--eye-bg);color:var(--eye-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.eye svg{width:22px;height:22px}
+.eye .off{display:none}
+.phone.revealed .eye .on{display:none}.phone.revealed .eye .off{display:block}
+.state{display:flex;align-items:center;gap:6px;margin:10px 16px 0;font-size:12px;color:var(--muted)}
+.state .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.phone.revealed .state .dot{background:var(--warn)}
+.state .when{display:none}.phone.revealed .state .when{display:inline}.phone.revealed .state .hid{display:none}
+.actions{display:grid;gap:8px;padding:16px 16px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:var(--btn-r,12px);font-weight:600;font-size:14px}
+.btn.p{background:var(--accent);color:var(--accent-ink)}
+.btn.g{background:var(--field);color:var(--ink)}
+.facts{margin:16px 16px 0;display:grid;gap:7px;font-size:12px;color:var(--muted)}
+.facts div{display:flex;gap:8px;align-items:flex-start}
+.facts svg{width:15px;height:15px;margin-top:1px}
+
+/* unlock */
+.unl{display:flex;flex-direction:column;height:100%;padding:0 20px 24px}
+.unl .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.unl .big{width:44px;height:44px;margin-bottom:10px}
+.unl h2{margin:0;font-size:25px;letter-spacing:-.02em;line-height:1.1}
+.unl p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.pw{display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;height:48px;background:var(--field);border-radius:var(--field-r,12px);font-size:15px;letter-spacing:2px}
+.pw span{flex:1}
+.pw .ibtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.hint{font-size:12px;color:var(--warn);margin:8px 2px 12px}
+.unl .row2{display:grid;gap:8px}
+
+/* extra base for this page */
+.note .fig,.note .shape{display:none}
+.note .fig b{display:block;font-size:40px;line-height:1;letter-spacing:-.04em;font-weight:700}
+.note .fig span{font-size:12px;opacity:.75}
+.c0{--n-bg:#DCF1FF;--n-ink:#0A3A80}.c1{--n-bg:#E3F5DC;--n-ink:#1C4A12}.c2{--n-bg:#FFE9D6;--n-ink:#7A3A0A}.c3{--n-bg:#FBE0EC;--n-ink:#7A1745}.c4{--n-bg:#FFF3C4;--n-ink:#5E4A00}.c5{--n-bg:#E7E7E2;--n-ink:#2C2D31}
+.fab span{white-space:nowrap}
+
+/* ===== 1 Sticker sheet ===== */
+.v1{--bg:#F1F4F9;--ink:#1B1B1F;--muted:#4F525A;--accent:#1B1B1F;--accent-ink:#fff;--field:#fff;--field-r:99px;--panel:#FFF3C4;--chip-on-bg:#1B1B1F;--chip-on-ink:#fff;--eye-bg:#FBE0EC;--eye-ink:#7A1745;--warn:#B3261E;--font:"Bricolage Grotesque",sans-serif;--btn-r:99px}
+.v1 .notes{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;align-items:start;padding-top:8px}
+.v1 .note{background:var(--n-bg);color:var(--n-ink);border:2px solid #1B1B1F;padding:12px;border-radius:30px 10px 30px 10px}
+.v1 .note:nth-child(even){border-radius:10px 30px 10px 30px;transform:rotate(1.2deg)}
+.v1 .note:nth-child(odd){transform:rotate(-1deg)}
+.v1 .note h4{font-weight:700;font-size:15.5px}
+.v1 .note footer{color:inherit}
+.v1 .search{border:2px solid #1B1B1F}
+.v1 .chips span{border:2px solid #1B1B1F;color:#1B1B1F;background:#fff}.v1 .chips span.on{color:#fff;background:#1B1B1F}
+.v1 .fab{width:58px;height:58px;border-radius:50%;padding:0;background:#FBE0EC;color:#1B1B1F;border:2px solid #1B1B1F;transform:rotate(-6deg)}.v1 .fab span{display:none}
+.v1 .fab svg{width:26px;height:26px;stroke-width:2.2}
+.v1 .vault-row{border:2px solid #1B1B1F;border-radius:30px 12px 30px 12px;padding:16px}
+.v1 .word{background:#fff;border:1.5px solid #1B1B1F;border-radius:99px;padding:5px 10px}
+.v1 .word i{color:#1B1B1F;width:14px}
+.v1 .words{gap:8px 6px}
+.v1 .eye{width:54px;height:54px;border:2px solid #1B1B1F;transform:rotate(6deg)}
+.v1 .btn{border:2px solid #1B1B1F}.v1 .btn.g{background:#fff}
+.v1 .pw{border:2px solid #1B1B1F}
+.v1 .mark{fill:#FF7A59!important}
+.v1 .s-head h2{font-weight:800;font-size:26px}
+
+/* ===== 2 Bento ===== */
+.v2{--bg:#F6F6F3;--ink:#16171B;--muted:#5A5D66;--accent:#16171B;--accent-ink:#fff;--field:#fff;--field-r:20px;--panel:#E3F5DC;--chip-on-bg:#16171B;--chip-on-ink:#fff;--eye-bg:#16171B;--eye-ink:#fff;--warn:#B3261E;--font:"Outfit",sans-serif;--btn-r:20px}
+.v2 .notes{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.v2 .note{background:var(--n-bg);color:var(--n-ink);border-radius:26px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px}
+.v2 .note:first-child{grid-column:span 2;min-height:132px}
+.v2 .note:first-child .fig b{font-size:64px}
+.v2 .note .full{display:none}.v2 .note .fig{display:block;margin-top:auto}
+.v2 .note h4{font-weight:600;font-size:14px;opacity:.9}
+.v2 .note footer{color:inherit;opacity:.7}
+.v2 .chips span.on{border-radius:14px}
+.v2 .chips span{border-radius:14px;background:#fff}.v2 .chips span.on{background:#16171B}
+.v2 .fab{border-radius:20px;padding:14px 18px;bottom:16px}
+.v2 .vault-row{background:none;padding:0;margin:0 16px;align-items:stretch;gap:8px}
+.v2 .words{background:#E3F5DC;color:#1C4A12;padding:16px;border-radius:26px;gap:11px 8px}
+.v2 .word i{color:#1C4A12;opacity:.55}
+.v2 .eye{width:60px;height:auto;border-radius:26px;align-self:stretch}
+.v2 .eye svg{width:26px;height:26px}
+.v2 .s-head h2{font-weight:700;font-size:25px}
+.v2 .btn.g{background:#FFE9D6;color:#7A3A0A}
+
+/* ===== 3 Shape tiles ===== */
+.v3{--bg:#FAFAF8;--ink:#14161B;--muted:#585C66;--accent:#14161B;--accent-ink:#fff;--field:#F0F0EC;--field-r:99px;--panel:#DCF1FF;--panel-r:32px;--chip-on-bg:#14161B;--chip-on-ink:#fff;--eye-bg:#0A3A80;--eye-ink:#DCF1FF;--warn:#B3261E;--font:"Gabarito",sans-serif;--btn-r:99px}
+.v3 .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.v3 .note{background:var(--n-bg);color:var(--n-ink);border-radius:32px;padding:16px 14px 14px;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
+.v3 .note .full{display:none}
+.v3 .note .fig{display:block;margin-top:46px}
+.v3 .note h4{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.05;position:relative;z-index:1}
+.v3 .note footer{margin-top:auto;padding-top:10px;color:inherit;opacity:.7}
+.v3 .note .fig b{font-size:30px}
+.v3 .shape{display:block;position:absolute;right:-14px;top:-14px;width:78px;height:78px;background:currentColor;opacity:.14}
+.v3 .note:nth-child(1) .shape{border-radius:99px 99px 0 0;height:60px;top:auto;bottom:-6px;right:12px;width:62px}
+.v3 .note:nth-child(2) .shape{border-radius:50%}
+.v3 .note:nth-child(3) .shape{border-radius:0 0 0 78px}
+.v3 .note:nth-child(4) .shape{border-radius:20px;transform:rotate(18deg);right:-6px}
+.v3 .note:nth-child(5) .shape{border-radius:50% 50% 50% 0}
+.v3 .note:nth-child(6) .shape{border-radius:99px;width:90px;height:40px;transform:rotate(-30deg)}
+.v3 .fab{width:60px;height:60px;border-radius:50%;padding:0}.v3 .fab span{display:none}
+.v3 .vault-row{position:relative;overflow:hidden;padding:20px 14px 20px 18px}
+.v3 .vault-row:after{content:"";position:absolute;right:-18px;top:-22px;width:84px;height:84px;border-radius:50%;background:#0A3A80;opacity:.1;pointer-events:none}
+.v3 .word{color:#0A3A80;font-size:15.5px;font-weight:600}
+.v3 .word i{color:#0A3A80;opacity:.55}
+.v3 .eye{width:54px;height:54px;position:relative;z-index:1}
+.v3 .s-head h2{font-weight:900;font-size:28px;letter-spacing:-.03em}
+.v3 .btn.g{background:#FFF3C4;color:#5E4A00}
+.v3 .unl h2{font-weight:900;font-size:30px}
+
+/* ===== 4 Folder stack ===== */
+.v4{--bg:#EDEBF0;--ink:#1F1B24;--muted:#625C6B;--accent:#1F1B24;--accent-ink:#fff;--field:#fff;--field-r:16px;--panel:#FFE9D6;--chip-on-bg:#1F1B24;--chip-on-ink:#fff;--eye-bg:#7A3A0A;--eye-ink:#FFE9D6;--warn:#B3261E;--font:"DM Sans",sans-serif;--btn-r:14px}
+.v4 h4,.v4 .brand b,.v4 .s-head h2,.v4 .unl h2,.v4 .word b{font-family:"DM Serif Display",Georgia,serif;font-weight:400}
+.v4 .brand b{font-size:23px}
+.v4 .notes{display:flex;flex-direction:column;padding-top:6px}
+.v4 .note{background:var(--n-bg);color:var(--n-ink);border-radius:26px 26px 0 0;padding:14px 18px 44px;margin-top:-30px}
+.v4 .note:first-child{margin-top:0}
+.v4 .note:nth-child(odd){margin-left:0;margin-right:10px}
+.v4 .note:nth-child(even){margin-left:10px;margin-right:0}
+.v4 .note h4{font-size:21px;line-height:1.1;margin-bottom:3px}
+.v4 .note .full{display:none}.v4 .note .line{display:block;opacity:.8}
+.v4 .note footer{color:inherit;opacity:.7;margin-top:6px}
+.v4 .note:before{content:"";position:absolute;left:50%;top:6px;margin-left:-14px;width:28px;height:4px;border-radius:4px;background:currentColor;opacity:.2}
+.v4 .fab{border-radius:14px;padding:13px 18px}
+.v4 .s-head h2{font-size:28px}
+.v4 .vault-row{position:relative;margin-top:34px;border-radius:0 24px 24px 24px;padding:18px 12px 18px 16px}
+.v4 .vault-row:before{content:"12 words";position:absolute;left:0;top:-24px;height:24px;padding:4px 16px 0;border-radius:14px 14px 0 0;background:#FFE9D6;color:#7A3A0A;font-size:12px;font-weight:600}
+.v4 .word{color:#7A3A0A}.v4 .word i{color:#7A3A0A;opacity:.55}
+.v4 .word b{font-size:18px}
+.v4 .eye{border-radius:16px}
+.v4 .btn.g{background:#fff}
+
+/* ===== 5 Dusk pastel (dark) ===== */
+.v5{--bg:#14151A;--ink:#ECEEF3;--muted:#8E93A0;--accent:#A8D1FF;--accent-ink:#0C1B2C;--field:#1E2027;--field-r:20px;--panel:#1F2F3D;--panel-r:26px;--chip-on-bg:#2A3140;--chip-on-ink:#A8D1FF;--eye-bg:#A8D1FF;--eye-ink:#0C1B2C;--warn:#FFB86B;--font:"Sora",sans-serif;--btn-r:99px}
+.v5 .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.v5 .note{background:var(--n-bg);color:var(--n-ink);border-radius:24px;padding:14px}
+.v5 .c0{--n-bg:#1F2F3D;--n-ink:#BFE3FF}.v5 .c1{--n-bg:#243628;--n-ink:#C8EBC0}.v5 .c2{--n-bg:#3A2C22;--n-ink:#FFD3AE}
+.v5 .c3{--n-bg:#3A2535;--n-ink:#FFC4DD}.v5 .c4{--n-bg:#38341D;--n-ink:#FFEB9C}.v5 .c5{--n-bg:#26272D;--n-ink:#D9DBE2}
+.v5 .note h4{font-size:13.5px;font-weight:600}
+.v5 .note footer{color:inherit;opacity:.7}
+.v5 .chips span{background:#1E2027}.v5 .chips span.on{background:#2A3140}
+.v5 .fab{border-radius:99px;padding:14px 20px}
+.v5 .word{color:#BFE3FF;font-size:13.5px}.v5 .word i{color:#BFE3FF;opacity:.5}
+.v5 .btn.g{background:#1E2027}
+.v5 .vault-row{padding:16px 12px 16px 16px}
+.v5 .s-head h2{font-weight:600;font-size:21px}
+.v5 .mark{fill:#A8D1FF!important}
+.v5 .unl h2{font-weight:600;font-size:23px}
+@media(prefers-reduced-motion:reduce){.word b{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.7 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0M9 20c-1.5-2-2-4-2-7a5 5 0 0 1 10 0c0 3 .5 5 1.5 6M12 20c-1-2-1.5-4-1.5-7a1.5 1.5 0 0 1 3 0c0 2.5.5 4.5 1.5 6.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.500-7-4.500-7-9V6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3.500" y="4" width="17" height="16" rx="2"/><circle cx="12" cy="12" r="3.500"/><path d="M12 8.500V7M12 17v-1.500M8.500 12H7M17 12h-1.500"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 2a6.500 6.500 0 0 0-3.500 12L7 22h10l-1.500-8A6.500 6.500 0 0 0 12 2z"/></symbol>
+</svg>
+
+
+<div class="wrap">
+<header class="hero">
+  <h1>Pastel tiles, five bolder takes</h1>
+  <p>You picked pastel tiles, so every style below keeps the pale colored tiles, the big radius and the friendly feel. Each one pushes a different idea further: hand-cut stickers, a bento grid, tiles with a shape of their own, a stack of folders and a dark version.</p>
+  <p>Same three screens as before. On the recovery phrase screen, tap the eye to reveal all words at once. The phrase is a made-up sample.</p>
+  <div class="how"><span><b>Pick one,</b> or tell me to mix (for example, bento layout with the dusk colors).</span><span><b>Still drawings,</b> nothing built in the app yet.</span></div>
+  <nav class="jump" aria-label="Directions">
+    <a href="#d1">1 Sticker sheet</a><a href="#d2">2 Bento</a><a href="#d3">3 Shape tiles</a><a href="#d4">4 Folder stack</a><a href="#d5">5 Dusk pastel</a>
+  </nav>
+</header>
+<div id="dirs"></div>
+<footer class="end">
+  <h2>What I would pick</h2>
+  <p>Bento (2) answers the question people ask most of a vault: how many things are in here and what needs attention. The big number on each tile is real information, not decoration. Shape tiles (3) are the most memorable. Dusk pastel (5) is not a style on its own, it is the dark mode any of the others would need, so I drew it to prove pastel survives in the dark.</p>
+  <p>Ideas borrowed from Mobbin screens: <a href="https://mobbin.com/screens/92679350-9607-435f-a4a0-7a8a6a32558d?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Imprint</a> (arch shapes behind cards), <a href="https://mobbin.com/screens/0d19107c-4e2c-4a60-a0cb-9af016a4a9b9?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Brink</a> (folder stacks), <a href="https://mobbin.com/screens/471e47af-c2db-4f01-a0e7-cf3f3155e7b2?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Brainly</a> (bento tiles), <a href="https://mobbin.com/screens/20120ad9-ba9e-4efe-84b4-854b22f1befb?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Clubhouse</a> (organic rounded shapes).</p>
+</footer>
+</div>
+
+<script>
+const ICON=n=>`<svg><use href="#i-${n}"/></svg>`;
+const SAMPLE=["sunset","ribbon","harvest","velvet","orbit","candle","magnet","lizard","pencil","summit","garden","anchor"];
+const NOTES=[
+ {t:"Ledger Nano X",k:"secret",line:"Wallet passphrase · 12 words · hidden",tag:"Wallet",pin:1,fig:["12","words, hidden"],body:`<div class="mask"><s></s><s></s><s></s></div>`},
+ {t:"Groceries",k:"list",line:"1 of 4 done · Oat milk, rice, lemons",tag:"Home",fig:["1/4","done"],body:`<ul><li class="d"><i></i>Oat milk</li><li><i></i>Rice, 2 kg</li><li><i></i>Lemons</li><li><i></i>Coffee filters</li></ul>`},
+ {t:"Binance recovery codes",k:"codes",line:"Recovery codes · 6 of 8 left",tag:"Codes",fig:["6","codes left"],body:`<div class="codes"><u class="x">4F2A-91</u><u class="x">B7C0-3D</u><u>88E1-5A</u><u>0D6B-C2</u><u>E93F-17</u><u>72AA-B4</u></div>`},
+ {t:"Passport scan",k:"photo",line:"2 photos · Updated Tue",tag:"Documents",fig:["2","photos"],body:`<div class="thumbs"><b></b><b></b></div>`},
+ {t:"Boiler",k:"text",line:"Hold reset for 5 s, then ignite",tag:"Home",fig:["5 s","hold reset"],body:`<p>Hold reset for 5 s, then press ignite.</p>`},
+ {t:"Tax papers 2025",k:"doc",line:"3 documents · PDF",tag:"Documents",fig:["3","PDFs"],body:`<p>Payslips, rent receipts, health insurance.</p>`}
+];
+const DIRS=[
+ {id:1,name:"Sticker sheet",tag:"Tiles that look cut out and stuck on, slightly crooked.",
+  move:"Each tile has an ink outline and two sharp, two round corners, flipped on every other tile. Tiles sit a degree off level. The new-note button is a tilted sticker.",
+  best:"Playful and instantly recognisable. Nothing in the vault space looks like it.",
+  cost:"The tilt is charming for a few notes and can feel busy with fifty. Rotation would be switchable.",
+  sw:["#DCF1FF","#FBE0EC","#FFF3C4","#1B1B1F","#FF7A59"]},
+ {id:2,name:"Bento",tag:"Tiles of different sizes, each with one big number.",
+  move:"The pinned secret gets a double-wide tile. Every tile leads with its count in large type: 12 words, 6 codes left, 3 PDFs. The recovery phrase is a tile with a tall eye tile beside it.",
+  best:"You see the state of your vault at a glance, and the eye reads as its own big control.",
+  cost:"Counts replace text previews, so people open more notes to read them.",
+  sw:["#E3F5DC","#DCF1FF","#FFE9D6","#16171B"]},
+ {id:3,name:"Shape tiles",tag:"Every tile carries its own big shape, like a stamp.",
+  move:"An arch, circle, quarter circle or pill sits half cropped in the tile's corner, in a darker tint. The same shape marks that note everywhere, so you find notes by shape and colour.",
+  best:"The most memorable. Shapes help people who do not read the title first.",
+  cost:"More assets to keep consistent, and shapes need a rule for what a new note gets.",
+  sw:["#DCF1FF","#E3F5DC","#FFE9D6","#FBE0EC","#0A3A80"]},
+ {id:4,name:"Folder stack",tag:"Notes pile up like folders, each peeking out from under the next.",
+  move:"One column, each tile overlaps the one above with a top corner radius and a small grab bar. Serif titles give it a paper feel. The phrase sits in a folder with a tab.",
+  best:"Feels like a desk drawer, which suits a vault. Long titles get room.",
+  cost:"Only the top strip of a lower tile shows, so previews are short. Dragging to reorder needs care.",
+  sw:["#FFE9D6","#FBE0EC","#DCF1FF","#1F1B24"]},
+ {id:5,name:"Dusk pastel",tag:"The same tiles, deep and muted, with pastel ink.",
+  move:"Dark ground, each tile a deep version of its pastel with the pastel as text. One light blue accent for buttons and the eye.",
+  best:"Proves the style works at night and on OLED. Any of the four above would use this as its dark theme.",
+  cost:"Needs its own tuning so the colors do not turn muddy.",
+  sw:["#14151A","#1F2F3D","#3A2C22","#3A2535","#A8D1FF"]}
+];
+function sb(){return `<div class="sb"><span>9:41</span><span>5G ▮</span></div>`}
+function note(n,i){
+  const extra = n.k==="secret"||n.k==="codes" ? ICON("lock") : "";
+  const icon = n.k==="photo" ? ICON("photo") : n.k==="doc" ? ICON("doc") : "";
+  return `<article class="note c${i%6}"><span class="shape"></span>${n.pin?`<svg class="pin"><use href="#i-pin"/></svg>`:""}<h4>${n.t}</h4>
+    <div class="line">${n.line}</div><div class="full">${n.body}</div><div class="fig"><b>${n.fig[0]}</b><span>${n.fig[1]}</span></div>
+    <footer>${icon}<span>${n.tag}</span><span class="sp"></span>${extra}</footer></article>`;
+}
+function home(d){
+  const count = d.id===4 ? 5 : 6;
+  const list = NOTES.slice(0,count).map((n,i)=>note(n,i)).join("");
+  return `<div class="phone v${d.id}">${sb()}<div class="scr">
+    <div class="top"><div class="brand"><svg class="mark"><use href="#i-mark"/></svg><b>Stashio</b></div><span>${ICON("search")}</span></div>
+    ${d.id===1||d.id===5?`<div class="search">${ICON("search")}<span>Search notes</span></div>`:""}
+    <div class="chips"><span class="on">All</span><span>Wallets</span><span>Codes</span><span>Locked</span></div>
+    <div class="notes">${list}</div></div>
+    <button class="fab" aria-label="New note">${ICON("plus")}<span>New note</span></button></div>`;
+}
+function seed(d){
+  const w = SAMPLE.map((x,i)=>`<div class="word"><i>${i+1}</i><b>${x}</b></div>`).join("");
+  return `<div class="phone v${d.id}">${sb()}<div class="scr">
+    <div class="bar"><span class="ibtn">${ICON("back")}</span><span class="ibtn">${ICON("more")}</span></div>
+    <div class="s-head"><h2>Ledger Nano X</h2><p>Wallet passphrase · 12 words · Wallet</p></div>
+    <div class="vault-row"><div class="words">${w}</div>
+      <button class="eye" aria-label="Show or hide the recovery phrase" aria-pressed="false"><span class="on">${ICON("eye")}</span><span class="off">${ICON("eyeoff")}</span></button></div>
+    <div class="state"><span class="dot"></span><span class="hid">All words hidden</span><span class="when">Visible. Hides again in <b class="cd">30</b> s</span></div>
+    <div class="actions"><button class="btn p">${ICON("copy")}Copy phrase</button><button class="btn g">${ICON("clock")}Remind me to review</button></div>
+    <div class="facts"><div>${ICON("shield")}<span>Screenshots and screen recording are blocked here.</span></div><div>${ICON("clock")}<span>The clipboard is cleared 30 seconds after you copy.</span></div></div>
+  </div></div>`;
+}
+function unlock(d){
+  return `<div class="phone v${d.id}">${sb()}<div class="unl"><div class="mid">
+    <svg class="mark big"><use href="#i-mark"/></svg>
+    <h2>Unlock Stashio</h2><p>Your master password never leaves this phone.</p>
+    <div class="pw"><span>••••••••••</span><span class="ibtn">${ICON("eye")}</span></div>
+    <div class="hint">3 wrong tries. Next try in 30 seconds.</div>
+    <div class="row2"><button class="btn p">Unlock</button><button class="btn g">${ICON("finger")}Use fingerprint</button></div>
+  </div></div></div>`;
+}
+function band(d){
+  return `<section class="dir" id="d${d.id}"><div class="dir-grid">
+   <div class="dir-text"><h2>${d.id}. ${d.name}</h2><p class="tag">${d.tag}</p>
+    <dl><div><dt>The move</dt><dd>${d.move}</dd></div><div><dt>Best at</dt><dd>${d.best}</dd></div><div><dt>The cost</dt><dd>${d.cost}</dd></div></dl>
+    <div class="sw">${d.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</div></div>
+   <div class="phones">
+    <div class="pcol">${home(d)}<p class="cap">Notes home</p></div>
+    <div class="pcol">${seed(d)}<p class="cap">Recovery phrase. Tap the eye.</p></div>
+    <div class="pcol">${unlock(d)}<p class="cap">Unlock</p></div>
+   </div></div></section>`;
+}
+document.getElementById("dirs").innerHTML = DIRS.map(band).join("");
+const timers=new WeakMap();
+document.addEventListener("click",e=>{
+  const eye=e.target.closest(".eye"); if(!eye) return;
+  const ph=eye.closest(".phone"); const on=ph.classList.toggle("revealed");
+  eye.setAttribute("aria-pressed",on);
+  clearInterval(timers.get(ph));
+  const cd=ph.querySelector(".cd"); let s=30; cd.textContent=s;
+  if(on){ timers.set(ph,setInterval(()=>{ s--; cd.textContent=s; if(s<=0){ clearInterval(timers.get(ph)); ph.classList.remove("revealed"); eye.setAttribute("aria-pressed","false"); } },1000)); }
+});
+</script>
+</body>
+</html>

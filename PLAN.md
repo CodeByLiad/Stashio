@@ -51,6 +51,24 @@ types add protection for wallet secrets, recovery codes and anything else.
 - Backup health indicator and a printable backup-password recovery sheet
 - Restore: choose merge or replace
 
+**Appearance (Settings > Appearance, switches live, no restart)**
+- Four interface styles, all shipped, user picks one and can change any time:
+  Sticker sheet (outlined, slightly crooked tiles), Bento (mixed-size tiles with a big
+  count), Material You (stock Material 3 tonal cards), Shape tiles (big cropped shape
+  per tile). Mockups: `design/style-directions.html` and `design/pastel-takes.html`.
+- Six accent themes (Ocean, Meadow, Apricot, Rose, Sunbeam, Graphite), each with a
+  light and a dark palette; light / dark / follow-system switch is separate.
+- Per-note background: 8 swatches plus "default". The note stores a swatch index, not
+  an RGB value, so the colour adapts to dark mode. Default tiles follow the accent theme.
+- All notes use rich text: bold, italic, strikethrough, headings, bullet and numbered
+  lists. Stored as a Markdown subset (readable in exports and backups); search uses a
+  plain-text projection. Secret fields (phrase, key, codes) stay plain text on purpose.
+- Categories: the row under the search bar starts with built-in All, Wallets, Codes,
+  Locked, then the user's own categories, in a row that scrolls sideways (slide to
+  reveal more). A trailing "+" creates one; long-press renames, recolours or deletes.
+  Categories reuse the existing labels table, so a note can sit in several.
+- Preferences are non-secret and live in plain app preferences, not in the vault.
+
 **Support**
 - Donate screen: Patreon link plus crypto address with copy button and QR
   (plain links only, no payment SDKs; address also published in the README)

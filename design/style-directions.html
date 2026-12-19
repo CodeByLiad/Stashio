@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stashio style directions</title>
+<meta name="claude:search" content="Visual comparison of six interface styles for Stashio, an encrypted notes and wallet-secrets vault for Android. Each style shows a notes home, a recovery phrase screen with all words blurred and one eye button that reveals them, and an unlock screen. Phone mockups, interactive eye toggle. Also called a moodboard or style options page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;500;600&family=Public+Sans:wght@400;500;600&family=Roboto+Flex:wght@400;500;600&family=Archivo:wght@500;800;900&display=swap" rel="stylesheet">
+<style>
+/* Plan: neutral page ground so the six phones carry all the colour. One accent for page chrome.
+   Layout: intro, one band per direction (text left, three phones right), summary table. */
+:root{
+  --pg-bg:#EFEFEC; --pg-ink:#17181A; --pg-mute:#5E6166; --pg-line:#D8D8D3; --pg-card:#FAFAF8; --pg-accent:#1D5FBF;
+  --pg-font:"Instrument Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--pg-bg);color:var(--pg-ink);font:16px/1.55 var(--pg-font)}
+a{color:var(--pg-accent)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{padding:56px 0 32px}
+header.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.03em;margin:0 0 14px;max-width:16em;text-wrap:balance}
+header.hero p{max-width:64ch;margin:0 0 10px;color:var(--pg-mute)}
+.how{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-size:14px}
+.how span b{font-weight:600}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}
+nav.jump a{padding:7px 14px;border-radius:99px;background:var(--pg-card);border:1px solid var(--pg-line);text-decoration:none;color:var(--pg-ink);font-size:14px;font-weight:500}
+nav.jump a:hover{border-color:var(--pg-ink)}
+section.dir{padding:48px 0;border-top:1px solid var(--pg-line)}
+.dir-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:40px;align-items:start}
+.dir-text h2{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.dir-text .tag{color:var(--pg-mute);margin:0 0 18px;font-size:15px}
+.dir-text dl{margin:0;display:grid;gap:12px}
+.dir-text dt{font-size:13px;font-weight:600;color:var(--pg-mute);margin-bottom:2px}
+.dir-text dd{margin:0;font-size:15px}
+.sw{display:flex;gap:6px;margin-top:18px}
+.sw i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
+.refs{margin-top:16px;font-size:13px;color:var(--pg-mute)}
+.phones{display:flex;gap:20px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.cap{font-size:13px;color:var(--pg-mute);margin:8px 0 0;text-align:center}
+.pcol{flex:none}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0 0}
+table.sum th,table.sum td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--pg-line);vertical-align:top}
+table.sum th{font-weight:600;color:var(--pg-mute);font-size:13px}
+.tbl-wrap{overflow-x:auto}
+footer.end{padding:40px 0 72px;border-top:1px solid var(--pg-line)}
+footer.end h2{font-size:26px;margin:0 0 10px;letter-spacing:-.02em}
+footer.end p{max-width:64ch;color:var(--pg-mute);margin:0 0 8px}
+@media(max-width:900px){.dir-grid{grid-template-columns:1fr;gap:24px}}
+
+/* ---------- phone shell ---------- */
+.phone{width:300px;height:610px;border-radius:38px;border:7px solid #17181A;background:var(--bg);color:var(--ink);font-family:var(--font);position:relative;overflow:hidden;flex:none;font-size:14px;line-height:1.35}
+.phone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:where(.phone button){font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.sb{display:flex;justify-content:space-between;padding:10px 20px 6px;font-size:12px;font-weight:600;color:var(--ink)}
+.scr{height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:96px}
+.scr::-webkit-scrollbar{display:none}
+.pad{padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand b{font-size:19px;letter-spacing:-.01em}
+.mark{width:22px;height:22px;stroke:none!important;fill:var(--accent)!important}
+.chips{display:flex;gap:6px;padding:8px 16px 10px;overflow:hidden}
+.chips span{padding:5px 11px;border-radius:var(--chip-r,99px);font-size:12.5px;white-space:nowrap;color:var(--muted)}
+.chips span.on{background:var(--chip-on-bg);color:var(--chip-on-ink);font-weight:600}
+.search{margin:4px 16px 4px;padding:10px 14px;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13.5px;background:var(--field);border-radius:var(--field-r,12px)}
+.notes{padding:4px 16px 0}
+.note{position:relative}
+.note h4{margin:0 0 5px;font-size:14.5px;line-height:1.25}
+.note .line{display:none;color:var(--muted);font-size:12.5px}
+.note footer{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.note footer svg{width:13px;height:13px}
+.note footer .sp{flex:1}
+.note .pin{position:absolute;top:10px;right:10px;width:14px;height:14px;color:var(--muted)}
+.full ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.full li{display:flex;gap:7px;align-items:center}
+.full li i{width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;opacity:.55;flex:none}
+.full li.d{text-decoration:line-through;opacity:.55}
+.full li.d i{background:currentColor}
+.full p{margin:0;font-size:12.5px;opacity:.85}
+.mask{display:grid;gap:5px;padding:2px 0}
+.mask s{display:block;height:8px;border-radius:4px;background:currentColor;opacity:.28;filter:blur(2.5px);text-decoration:none}
+.mask s:nth-child(2){width:78%}.mask s:nth-child(3){width:52%}
+.thumbs{display:flex;gap:5px}
+.thumbs b{flex:1;height:44px;border-radius:var(--thumb-r,6px);background:currentColor;opacity:.16}
+.thumbs b:nth-child(2){opacity:.28}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.8}
+.codes u{text-decoration:none}.codes u.x{text-decoration:line-through;opacity:.45}
+.fab{position:absolute;right:16px;bottom:18px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.nav{display:none;position:absolute;left:0;right:0;bottom:0}
+.nav span{flex:1;text-align:center;font-size:11.5px;color:var(--muted)}
+.nav span.on{color:var(--ink);font-weight:600}
+
+/* secret screen */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px}
+.bar .ibtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:99px}
+.s-head{padding:6px 16px 14px}
+.s-head h2{margin:0 0 3px;font-size:21px;line-height:1.15;letter-spacing:-.015em}
+.s-head p{margin:0;color:var(--muted);font-size:12.5px}
+.vault-row{display:flex;gap:10px;align-items:center;margin:0 16px;padding:14px 12px 14px 14px;background:var(--panel);border-radius:var(--panel-r,16px)}
+.words{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;min-width:0}
+.word{display:flex;gap:6px;align-items:baseline;font-size:14px;min-width:0}
+.word i{font-style:normal;color:var(--muted);font-size:11px;width:16px;text-align:right;flex:none}
+.word b{font-weight:500;filter:blur(7px);transition:filter .18s;user-select:none;-webkit-user-select:none}
+.phone.revealed .word b{filter:none;user-select:text;-webkit-user-select:text}
+.eye{width:46px;height:46px;border-radius:var(--eye-r,99px);background:var(--eye-bg);color:var(--eye-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.eye svg{width:22px;height:22px}
+.eye .off{display:none}
+.phone.revealed .eye .on{display:none}.phone.revealed .eye .off{display:block}
+.state{display:flex;align-items:center;gap:6px;margin:10px 16px 0;font-size:12px;color:var(--muted)}
+.state .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.phone.revealed .state .dot{background:var(--warn)}
+.state .when{display:none}.phone.revealed .state .when{display:inline}.phone.revealed .state .hid{display:none}
+.actions{display:grid;gap:8px;padding:16px 16px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:var(--btn-r,12px);font-weight:600;font-size:14px}
+.btn.p{background:var(--accent);color:var(--accent-ink)}
+.btn.g{background:var(--field);color:var(--ink)}
+.facts{margin:16px 16px 0;display:grid;gap:7px;font-size:12px;color:var(--muted)}
+.facts div{display:flex;gap:8px;align-items:flex-start}
+.facts svg{width:15px;height:15px;margin-top:1px}
+
+/* unlock */
+.unl{display:flex;flex-direction:column;height:100%;padding:0 20px 24px}
+.unl .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.unl .big{width:44px;height:44px;margin-bottom:10px}
+.unl h2{margin:0;font-size:25px;letter-spacing:-.02em;line-height:1.1}
+.unl p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.pw{display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;height:48px;background:var(--field);border-radius:var(--field-r,12px);font-size:15px;letter-spacing:2px}
+.pw span{flex:1}
+.pw .ibtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.hint{font-size:12px;color:var(--warn);margin:8px 2px 12px}
+.unl .row2{display:grid;gap:8px}
+
+/* ================= 1 Ledger ================= */
+.t1{--bg:#fff;--ink:#15171A;--muted:#6B7078;--line:#E6E7EA;--accent:#15171A;--accent-ink:#fff;--field:#F3F4F5;--panel:#F7F7F8;--panel-r:12px;--chip-on-bg:transparent;--chip-on-ink:#15171A;--eye-bg:#15171A;--eye-ink:#fff;--eye-r:12px;--warn:#B3261E;--font:"Instrument Sans",sans-serif;--btn-r:10px;--field-r:10px}
+.t1 .mark{fill:#1D5FBF!important}
+.t1 .chips span.on{border-bottom:2px solid #15171A;border-radius:0}
+.t1 .chips span{padding:5px 3px;margin-right:8px;border-radius:0}
+.t1 .note{padding:13px 0;border-bottom:1px solid var(--line)}
+.t1 .note .full{display:none}.t1 .note .line{display:block}
+.t1 .note footer{margin-top:4px}
+.t1 .fab{border-radius:99px;padding:12px 18px}
+.t1 .nav{display:flex;padding:10px 0 14px;border-top:1px solid var(--line);background:var(--bg)}
+.t1 .fab{bottom:66px}
+.t1 .s-head h2{font-size:24px}
+.t1 .word b{font-feature-settings:"tnum"}
+.t1 .btn.g{border:1px solid var(--line);background:#fff}
+.t1 .lockchip{color:#1D5FBF}
+
+/* ================= 2 Pastel tiles ================= */
+.t2{--bg:#F7F7F5;--ink:#1B1B1F;--muted:#5D6068;--accent:#1E63D6;--accent-ink:#fff;--field:#fff;--field-r:16px;--panel:#fff;--panel-r:22px;--chip-on-bg:#1B1B1F;--chip-on-ink:#fff;--eye-bg:#DCF1FF;--eye-ink:#0A3A80;--warn:#B3261E;--font:"Figtree",sans-serif;--btn-r:99px;--thumb-r:10px}
+.t2 .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.t2 .note{padding:14px;border-radius:22px;background:var(--n-bg);color:var(--n-ink)}
+.t2 .note footer{color:inherit;opacity:.75}
+.t2 .note .pin{color:inherit}
+.c0{--n-bg:#DCF1FF;--n-ink:#0A3A80}.c1{--n-bg:#E3F5DC;--n-ink:#1C4A12}.c2{--n-bg:#FFE9D6;--n-ink:#7A3A0A}.c3{--n-bg:#FBE0EC;--n-ink:#7A1745}.c4{--n-bg:#FFF3C4;--n-ink:#5E4A00}.c5{--n-bg:#E7E7E2;--n-ink:#2C2D31}
+.t2 .fab{width:56px;height:56px;border-radius:50%;padding:0}.t2 .fab span{display:none}
+.t2 .chips span{background:#fff}.t2 .chips span.on{background:#1B1B1F}
+.t2 .vault-row{padding:16px}
+.t2 .word{background:#EEF6FC;padding:7px 9px;border-radius:10px;color:#0A3A80}
+.t2 .word i{color:#0A3A80;opacity:.6}
+.t2 .words{gap:7px}
+.t2 .eye{width:48px;height:48px}
+
+/* ================= 3 Midnight amber ================= */
+.t3{--bg:#000;--ink:#EDEDED;--muted:#85858C;--line:#232326;--accent:#F5A524;--accent-ink:#1A1100;--field:#141416;--panel:#101012;--panel-r:12px;--chip-on-bg:#1E1E21;--chip-on-ink:#F5A524;--eye-bg:#1E1E21;--eye-ink:#F5A524;--warn:#F5A524;--font:"Schibsted Grotesk",sans-serif;--btn-r:10px;--field-r:10px;--chip-r:8px}
+.t3 .note{padding:12px 0;border-bottom:1px solid var(--line)}
+.t3 .note .full{display:none}.t3 .note .line{display:block;font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.t3 .note footer{font-family:"IBM Plex Mono",monospace;font-size:10.5px}
+.t3 .brand b{font-family:"IBM Plex Mono",monospace;font-size:16px;letter-spacing:.02em}
+.t3 .fab{border-radius:12px;padding:12px 16px}
+.t3 .word{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.t3 .vault-row{border:1px solid var(--line)}
+.t3 .eye{border:1px solid #2E2E32}
+.t3 .btn.g{border:1px solid var(--line);background:transparent}
+.t3 .chips span{font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.t3 .note .pin{color:#F5A524}
+
+/* ================= 4 Field notebook ================= */
+.t4{--bg:#EEF1F0;--ink:#1B2433;--muted:#5A6676;--accent:#2347B8;--accent-ink:#fff;--field:#fff;--field-r:4px;--panel:#fff;--panel-r:4px;--chip-on-bg:#2347B8;--chip-on-ink:#fff;--eye-bg:#fff;--eye-ink:#2347B8;--eye-r:4px;--warn:#C2412D;--font:"Public Sans",sans-serif;--btn-r:4px;--chip-r:4px;--thumb-r:2px}
+.t4 .scr{background-image:linear-gradient(#DCE3E6 1px,transparent 1px),linear-gradient(90deg,#DCE3E6 1px,transparent 1px);background-size:18px 18px;background-attachment:local}
+.t4 h4,.t4 .brand b,.t4 .s-head h2,.t4 .unl h2{font-family:"Newsreader",Georgia,serif;font-weight:600}
+.t4 .brand b{font-size:22px}.t4 h4{font-size:16.5px}
+.t4 .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.t4 .note{background:#fff;border:1px solid #CBD3D9;border-left:4px solid var(--n-ink);padding:11px 11px 10px;border-radius:2px}
+.c0{--n-ink:#2347B8}.c1{--n-ink:#2F7D55}.c2{--n-ink:#C2412D}
+.t4 .c3{--n-ink:#8A5A00}.t4 .c4{--n-ink:#2347B8}.t4 .c5{--n-ink:#5A6676}
+.t4 .fab{border-radius:4px;padding:11px 15px}
+.t4 .chips span.on{border-radius:4px}
+.t4 .word{font-family:"Newsreader",serif;font-size:16px}
+.t4 .vault-row{border:1px solid #CBD3D9;background:#fff}
+.t4 .eye{border:1px solid #CBD3D9}
+
+/* ================= 5 Material You ================= */
+.t5{--bg:#F4FAF9;--ink:#151D1C;--muted:#4A5958;--accent:#006A67;--accent-ink:#fff;--field:#E4EEEC;--field-r:28px;--panel:#E4EEEC;--panel-r:24px;--chip-on-bg:#CCE8E5;--chip-on-ink:#00201F;--eye-bg:#CCE8E5;--eye-ink:#00201F;--warn:#BA1A1A;--font:"Roboto Flex",sans-serif;--btn-r:99px;--chip-r:8px;--thumb-r:12px}
+.t5 .notes{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.t5 .note{padding:14px;border-radius:16px;background:var(--n-bg);color:var(--n-ink)}
+.t5 .c0,.t5 .c3{--n-bg:#E4EEEC;--n-ink:#151D1C}
+.t5 .c1,.t5 .c4{--n-bg:#D6ECE9;--n-ink:#00201F}
+.t5 .c2,.t5 .c5{--n-bg:#DDE8F0;--n-ink:#0F1D27}
+.t5 .nav{display:flex;padding:12px 8px 16px;background:#E9F1EF}
+.t5 .nav span{position:relative;font-weight:500}
+.t5 .nav span.on:before{content:"";position:absolute;left:50%;top:-6px;margin-left:-26px;width:52px;height:28px;border-radius:99px;background:#CCE8E5;z-index:0}
+.t5 .nav span *{position:relative;z-index:1}
+.t5 .nav svg{display:block;margin:0 auto 6px}
+.t5 .fab{border-radius:18px;width:56px;height:56px;padding:0;background:#BDEFEB;color:#00201F;bottom:84px}.t5 .fab span{display:none}
+.t5 .search{height:48px;border-radius:28px;background:#E4EEEC}
+.t5 .chips span{border:1px solid #6F7978;color:var(--ink)}.t5 .chips span.on{border-color:transparent}
+.t5 .top{padding-top:6px}
+.t5 .eye{border-radius:50%}
+
+/* ================= 6 Poster blocks ================= */
+.t6{--bg:#F2F2F0;--ink:#0A0A0A;--muted:#4B4B4B;--accent:#0A0A0A;--accent-ink:#fff;--field:#fff;--field-r:0;--panel:#FFD400;--panel-r:0;--chip-on-bg:#0A0A0A;--chip-on-ink:#fff;--eye-bg:#0A0A0A;--eye-ink:#FFD400;--eye-r:0;--warn:#D8200A;--font:"Archivo",sans-serif;--btn-r:0;--chip-r:0;--thumb-r:0}
+.t6 .brand b{font-weight:900;font-size:22px;letter-spacing:-.04em;text-transform:none}
+.t6 .notes{display:grid;gap:8px;padding-top:6px}
+.t6 .note{padding:14px 14px 12px;background:var(--n-bg);color:var(--n-ink);border-radius:0}
+.t6 .note h4{font-size:24px;font-weight:900;letter-spacing:-.035em;line-height:1;margin-bottom:8px}
+.t6 .c0{--n-bg:#FF4B2B;--n-ink:#0A0A0A}.t6 .c1{--n-bg:#0A0A0A;--n-ink:#F2F2F0}.t6 .c2{--n-bg:#FFD400;--n-ink:#0A0A0A}
+.t6 .c3{--n-bg:#1747FF;--n-ink:#fff}.t6 .c4{--n-bg:#E4E4DF;--n-ink:#0A0A0A}.t6 .c5{--n-bg:#FF4B2B;--n-ink:#0A0A0A}
+.t6 .note footer{color:inherit;opacity:.8;font-weight:500}
+.t6 .fab{border-radius:0;padding:13px 18px;font-weight:800}
+.t6 .chips span{font-weight:700;border:2px solid #0A0A0A;color:#0A0A0A}.t6 .chips span.on{color:#fff}
+.t6 .s-head h2{font-size:34px;font-weight:900;letter-spacing:-.05em;line-height:.95}
+.t6 .word{font-weight:800;font-size:16px;letter-spacing:-.02em}
+.t6 .vault-row{padding:16px 12px 16px 14px}
+.t6 .word i{color:#0A0A0A;font-weight:600}
+.t6 .btn{font-weight:800}.t6 .btn.g{border:2px solid #0A0A0A;background:transparent}
+.t6 .unl h2{font-size:38px;font-weight:900;letter-spacing:-.05em;line-height:.95}
+.t6 .pw{border:2px solid #0A0A0A}
+.t6 .state{color:#0A0A0A;font-weight:600}
+.t6 .state .dot{border-radius:0;background:#0A0A0A}
+.t6 .mask s{opacity:.5;filter:none;height:10px;border-radius:0}
+
+@media(prefers-reduced-motion:reduce){.word b{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.7 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0M9 20c-1.5-2-2-4-2-7a5 5 0 0 1 10 0c0 3 .5 5 1.5 6M12 20c-1-2-1.5-4-1.5-7a1.5 1.5 0 0 1 3 0c0 2.5.5 4.5 1.5 6.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.500-7-4.500-7-9V6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3.500" y="4" width="17" height="16" rx="2"/><circle cx="12" cy="12" r="3.500"/><path d="M12 8.500V7M12 17v-1.500M8.500 12H7M17 12h-1.500"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 2a6.500 6.500 0 0 0-3.500 12L7 22h10l-1.500-8A6.500 6.500 0 0 0 12 2z"/></symbol>
+</svg>
+
+<div class="wrap">
+<header class="hero">
+  <h1>Six ways Stashio could look</h1>
+  <p>Each style below is shown on the same three screens: the notes home, a wallet recovery phrase and the unlock screen. The recovery phrase blurs every word and puts one eye button beside the words. Tap the eye on any phone to reveal it. It blurs again after 30 seconds and whenever the app goes to the background.</p>
+  <p>Notes, names and the 12-word phrase are samples. The phrase is made up and holds no funds.</p>
+  <div class="how"><span><b>Pick one,</b> or tell me to mix two (for example, the layout of 2 with the colours of 5).</span><span><b>Nothing is built yet.</b> These are drawings, not app code.</span></div>
+  <nav class="jump" aria-label="Directions">
+    <a href="#d1">1 Ledger</a><a href="#d2">2 Pastel tiles</a><a href="#d3">3 Midnight amber</a><a href="#d4">4 Field notebook</a><a href="#d5">5 Material You</a><a href="#d6">6 Poster blocks</a>
+  </nav>
+</header>
+
+<div id="dirs"></div>
+
+<section class="dir" id="compare">
+  <h2 style="font-size:28px;letter-spacing:-.02em;margin:0 0 4px">Side by side</h2>
+  <p style="color:var(--pg-mute);margin:0 0 8px">What changes for the app, not only for the look.</p>
+  <div class="tbl-wrap"><table class="sum">
+    <thead><tr><th>Style</th><th>Feels like</th><th>Notes layout</th><th>Dark mode</th><th>Build effort in Compose</th><th>Main risk</th></tr></thead>
+    <tbody>
+      <tr><td>1 Ledger</td><td>A calm bank or password manager</td><td>One column, hairline rows</td><td>Easy: swap ink and paper</td><td>Low</td><td>Can feel plain next to Google Keep</td></tr>
+      <tr><td>2 Pastel tiles</td><td>Friendly, close to Keep</td><td>Two columns, coloured tiles</td><td>Needs a second set of tile tints</td><td>Medium</td><td>Looks less serious for wallet secrets</td></tr>
+      <tr><td>3 Midnight amber</td><td>A hardware wallet at night</td><td>One column, mono details</td><td>Dark is the main theme; light needs its own pass</td><td>Medium</td><td>Hard to read in sunlight if dark-only</td></tr>
+      <tr><td>4 Field notebook</td><td>A paper notebook with grid pages</td><td>Two columns, index-card notes</td><td>Needs a charcoal paper variant</td><td>Medium to high (serif, grid texture)</td><td>Texture can slow older phones</td></tr>
+      <tr><td>5 Material You</td><td>Native Android, matches wallpaper colours</td><td>Two columns, tonal cards</td><td>Free from Material 3</td><td>Lowest (stock components)</td><td>Least distinctive</td></tr>
+      <tr><td>6 Poster blocks</td><td>A bold, confident brand</td><td>One column of big colour blocks</td><td>Easy: black is already a block</td><td>Medium</td><td>Loud for long reading sessions</td></tr>
+    </tbody></table></div>
+</section>
+
+<footer class="end">
+  <h2>Where the ideas came from</h2>
+  <p>I looked through Mobbin for how apps handle hidden secrets, recovery phrases, backup codes, unlock screens and notes homes. Mobbin only covers iOS and web, so these are ideas for layout and tone, not Android patterns to copy. The screens most useful here:</p>
+  <p>
+    <a href="https://mobbin.com/screens/dc80004b-dc7a-4ca2-b8c9-5dbe844a3ce0?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Phantom, recovery phrase hidden behind masked slots</a> ·
+    <a href="https://mobbin.com/screens/2b5fa7e4-c869-443f-87e2-dec061cd84dd?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Rainbow, secret phrase card</a> ·
+    <a href="https://mobbin.com/screens/af913d3b-ffe6-4a5a-acce-101f0abb15d0?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Aave, one-time backup code</a> ·
+    <a href="https://mobbin.com/screens/60c61f5d-38a4-44fa-8dba-c9ed260d5ceb?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Perplexity, backup codes in mono chips</a> ·
+    <a href="https://mobbin.com/screens/8ca62a25-5511-4c11-a19e-df48d5a5a330?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">WhatsApp, chat lock with an eye toggle</a> ·
+    <a href="https://mobbin.com/screens/3c9f89d5-8e16-4f77-8cdd-1fe3f9f07907?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">CLEAR, details blurred behind Show Details</a> ·
+    <a href="https://mobbin.com/screens/16a61c86-ec54-431e-975e-ef9122697c9a?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Craft, notes home</a> ·
+    <a href="https://mobbin.com/screens/be507402-21b9-426d-9d4e-74fc2b0ba836?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">stoic., large type cards</a> ·
+    <a href="https://mobbin.com/screens/7f39a9ab-7474-4274-abfc-f6eab762f7e5?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">Muse, secure credentials list</a>
+  </p>
+  <p>Two things the research changed: Phantom and Rainbow both use a block of numbered words, which I kept, and every wallet I looked at puts its copy button outside the words, which I did too. None of the apps show a secret on the home list, so Stashio shows only a lock and a blurred bar there.</p>
+</footer>
+</div>
+
+<script>
+const ICON=n=>`<svg><use href="#i-${n}"/></svg>`;
+const WORDS="abandon ability able about above absent absorb abstract absurd abuse access accident".split(" ");
+/* 12 sample words, shown in the same order as a real BIP39 phrase would be. */
+const SAMPLE=["sunset","ribbon","harvest","velvet","orbit","candle","magnet","lizard","pencil","summit","garden","anchor"];
+
+const NOTES=[
+ {t:"Ledger Nano X",k:"secret",line:"Wallet passphrase · 12 words · hidden",tag:"Wallet",pin:1,body:`<div class="mask"><s></s><s></s><s></s></div>`},
+ {t:"Groceries",k:"list",line:"1 of 4 done · Oat milk, rice, lemons",tag:"Home",body:`<ul><li class="d"><i></i>Oat milk</li><li><i></i>Rice, 2 kg</li><li><i></i>Lemons</li><li><i></i>Coffee filters</li></ul>`},
+ {t:"Binance recovery codes",k:"codes",line:"Recovery codes · 6 of 8 left",tag:"Codes",body:`<div class="codes"><u class="x">4F2A-91</u><u class="x">B7C0-3D</u><u>88E1-5A</u><u>0D6B-C2</u><u>E93F-17</u><u>72AA-B4</u></div>`},
+ {t:"Passport scan",k:"photo",line:"2 photos · Updated Tue",tag:"Documents",body:`<div class="thumbs"><b></b><b></b></div>`},
+ {t:"Boiler",k:"text",line:"Hold reset for 5 s, then press ignite",tag:"Home",body:`<p>Hold reset for 5 s, then press ignite. Service due in March.</p>`},
+ {t:"Tax papers 2025",k:"doc",line:"3 documents · PDF",tag:"Documents",body:`<p>3 PDFs attached: payslips, rent receipts, health insurance.</p>`}
+];
+
+const DIRS=[
+ {id:1,name:"Ledger",tag:"Quiet, ink on paper. Feels like a bank vault, not a toy.",
+  move:"No colour in the chrome. Black is the one action, a single blue marks the one thing that matters, and notes are plain rows divided by hairlines.",
+  best:"Trust. People storing wallet keys want the app to look serious and boring in a good way.",
+  cost:"Least playful. Keep fans may miss the coloured cards.",
+  sw:["#FFFFFF","#15171A","#6B7078","#1D5FBF"],refs:[["Perplexity","60c61f5d-38a4-44fa-8dba-c9ed260d5ceb"],["Muse","7f39a9ab-7474-4274-abfc-f6eab762f7e5"]]},
+ {id:2,name:"Pastel tiles",tag:"Soft coloured tiles and big round corners, the closest to Google Keep.",
+  move:"Every note is a pale tile with ink of its own colour. One large radius everywhere. Words in the recovery phrase sit in small chips.",
+  best:"Easy to scan and color-code. It feels friendly, which lowers the fear of using a vault.",
+  cost:"Pastels can look less serious on a screen that guards private keys.",
+  sw:["#DCF1FF","#E3F5DC","#FFE9D6","#FBE0EC","#FFF3C4"],refs:[["Rainbow","2b5fa7e4-c869-443f-87e2-dec061cd84dd"],["Aave","af913d3b-ffe6-4a5a-acce-101f0abb15d0"]]},
+ {id:3,name:"Midnight amber",tag:"True black with one amber signal. Feels like a hardware wallet.",
+  move:"Black ground, grey rows, one amber accent for the primary action and the pinned mark. Meta text in a monospace.",
+  best:"Looks the most like a secure tool, saves battery on OLED, and the blurred words glow clearly against black.",
+  cost:"A dark-only look is hard to read in bright sun, so a light theme must be designed too.",
+  sw:["#000000","#141416","#85858C","#F5A524"],refs:[["Phantom","dc80004b-dc7a-4ca2-b8c9-5dbe844a3ce0"],["Cursor","588917b0-4953-447d-9706-b8826cf3606b"]]},
+ {id:4,name:"Field notebook",tag:"Squared paper, serif titles, a blue ink pen. Feels hand-kept.",
+  move:"The page has a faint grid. Notes are index cards with a coloured edge. Titles in a serif, labels in a plain sans.",
+  best:"A memorable identity for a notes app. Nothing else in the vault space looks like it.",
+  cost:"The grid texture needs care for contrast and on low-end phones.",
+  sw:["#EEF1F0","#1B2433","#2347B8","#C2412D"],refs:[["Craft","16a61c86-ec54-431e-975e-ef9122697c9a"]]},
+ {id:5,name:"Material You",tag:"Stock Android. Follows the phone wallpaper colours.",
+  move:"Material 3 as it ships: tonal surfaces, a pill search bar, a navigation bar and a floating button. Colours come from the user's wallpaper on Android 12 and up.",
+  best:"Fastest to build, most accessible, and instantly familiar to every Android user. Dark mode comes with it.",
+  cost:"Looks like many other apps, so it has the least personality.",
+  sw:["#F4FAF9","#E4EEEC","#CCE8E5","#006A67"],refs:[["WhatsApp","8ca62a25-5511-4c11-a19e-df48d5a5a330"]]},
+ {id:6,name:"Poster blocks",tag:"Huge type and flat blocks of red, blue and yellow.",
+  move:"Each note is a solid colour block with a heavy title. No rounded corners, no shadows. The recovery phrase sits on a yellow plate.",
+  best:"The boldest brand. Stashio would be recognised from a single screenshot in a store listing.",
+  cost:"Loud. Long editing sessions may feel tiring, and bright blocks draw eyes to private notes in public.",
+  sw:["#FF4B2B","#1747FF","#FFD400","#0A0A0A"],refs:[["stoic.","be507402-21b9-426d-9d4e-74fc2b0ba836"],["CLEAR","3c9f89d5-8e16-4f77-8cdd-1fe3f9f07907"]]}
+];
+
+function sb(){return `<div class="sb"><span>9:41</span><span>5G ▮</span></div>`}
+function note(n,i,t){
+  const extra = n.k==="secret"||n.k==="codes" ? ICON("lock") : "";
+  const icon = n.k==="photo" ? ICON("photo") : n.k==="doc" ? ICON("doc") : "";
+  return `<article class="note c${i%6}">${n.pin?`<svg class="pin"><use href="#i-pin"/></svg>`:""}<h4>${n.t}</h4>
+    <div class="line">${n.line}</div><div class="full">${n.body}</div>
+    <footer>${icon}<span>${n.tag}</span><span class="sp"></span>${extra}</footer></article>`;
+}
+function home(d){
+  const order = d.id===6 ? [0,1,2,3] : [0,1,2,3,4,5];
+  const list = order.map((x,i)=>note(NOTES[x],i,d)).join("");
+  return `<div class="phone t${d.id}">${sb()}<div class="scr">
+    <div class="top"><div class="brand"><svg class="mark"><use href="#i-mark"/></svg><b>Stashio</b></div><span>${ICON("search")}</span></div>
+    ${d.id===2||d.id===5||d.id===4?`<div class="search">${ICON("search")}<span>Search notes</span></div>`:""}
+    <div class="chips"><span class="on">All</span><span>Wallets</span><span>Codes</span><span>Locked</span></div>
+    <div class="notes">${list}</div></div>
+    <button class="fab" aria-label="New note">${ICON("plus")}<span>New note</span></button>
+    <div class="nav"><span class="on">${ICON("notes")}Notes</span><span>${ICON("vault")}Vault</span><span>${ICON("cog")}Settings</span></div></div>`;
+}
+function seed(d){
+  const w = SAMPLE.map((x,i)=>`<div class="word"><i>${i+1}</i><b>${x}</b></div>`).join("");
+  return `<div class="phone t${d.id}" data-seed>${sb()}<div class="scr">
+    <div class="bar"><span class="ibtn">${ICON("back")}</span><span class="ibtn">${ICON("more")}</span></div>
+    <div class="s-head"><h2>Ledger Nano X</h2><p>Wallet passphrase · 12 words · Wallet</p></div>
+    <div class="vault-row"><div class="words">${w}</div>
+      <button class="eye" aria-label="Show or hide the recovery phrase" aria-pressed="false"><span class="on">${ICON("eye")}</span><span class="off">${ICON("eyeoff")}</span></button></div>
+    <div class="state"><span class="dot"></span><span class="hid">All words hidden</span><span class="when">Visible. Hides again in <b class="cd">30</b> s</span></div>
+    <div class="actions"><button class="btn p">${ICON("copy")}Copy phrase</button><button class="btn g">${ICON("clock")}Remind me to review</button></div>
+    <div class="facts"><div>${ICON("shield")}<span>Screenshots and screen recording are blocked on this screen.</span></div><div>${ICON("clock")}<span>The clipboard is cleared 30 seconds after you copy.</span></div></div>
+  </div></div>`;
+}
+function unlock(d){
+  return `<div class="phone t${d.id}">${sb()}<div class="unl"><div class="mid">
+    <svg class="mark big"><use href="#i-mark"/></svg>
+    <h2>Unlock Stashio</h2><p>Your master password never leaves this phone.</p>
+    <div class="pw"><span>••••••••••</span><span class="ibtn">${ICON("eye")}</span></div>
+    <div class="hint">3 wrong tries. Next try in 30 seconds.</div>
+    <div class="row2"><button class="btn p">Unlock</button><button class="btn g">${ICON("finger")}Use fingerprint</button></div>
+  </div></div></div>`;
+}
+function band(d){
+  const refs = d.refs.map(r=>`<a href="https://mobbin.com/screens/${r[1]}?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp">${r[0]}</a>`).join(", ");
+  return `<section class="dir" id="d${d.id}"><div class="dir-grid">
+   <div class="dir-text"><h2>${d.id}. ${d.name}</h2><p class="tag">${d.tag}</p>
+    <dl><div><dt>The move</dt><dd>${d.move}</dd></div><div><dt>Best at</dt><dd>${d.best}</dd></div><div><dt>The cost</dt><dd>${d.cost}</dd></div></dl>
+    <div class="sw">${d.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</div>
+    <p class="refs">Seen in Mobbin: ${refs}</p></div>
+   <div class="phones">
+    <div class="pcol">${home(d)}<p class="cap">Notes home</p></div>
+    <div class="pcol">${seed(d)}<p class="cap">Recovery phrase. Tap the eye.</p></div>
+    <div class="pcol">${unlock(d)}<p class="cap">Unlock</p></div>
+   </div></div></section>`;
+}
+document.getElementById("dirs").innerHTML = DIRS.map(band).join("");
+
+/* One eye reveals or hides every word. Re-blurs after 30 s. */
+const timers=new WeakMap();
+document.addEventListener("click",e=>{
+  const eye=e.target.closest(".eye"); if(!eye) return;
+  const ph=eye.closest(".phone"); const on=ph.classList.toggle("revealed");
+  eye.setAttribute("aria-pressed",on);
+  clearInterval(timers.get(ph));
+  const cd=ph.querySelector(".cd"); let s=30; cd.textContent=s;
+  if(on){ timers.set(ph,setInterval(()=>{ s--; cd.textContent=s; if(s<=0){ clearInterval(timers.get(ph)); ph.classList.remove("revealed"); eye.setAttribute("aria-pressed","false"); } },1000)); }
+});
+</script>
+</body>
+</html>
