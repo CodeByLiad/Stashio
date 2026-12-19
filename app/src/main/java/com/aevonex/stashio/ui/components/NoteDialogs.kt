@@ -96,6 +96,7 @@ fun NewNoteDialog(onPick: (NoteType) -> Unit, onDismiss: () -> Unit) {
                 ActionRow("Checklist", p.ink) { onPick(NoteType.CHECKLIST) }
                 ActionRow("Wallet recovery phrase", p.ink) { onPick(NoteType.WALLET_PASSPHRASE) }
                 ActionRow("Wallet private key", p.ink) { onPick(NoteType.WALLET_PRIVATE_KEY) }
+                ActionRow("Locked note (own password)", p.ink) { onPick(NoteType.LOCKED_NOTE) }
                 ActionRow("Recovery codes", p.ink) { onPick(NoteType.RECOVERY_CODES) }
             }
         },

@@ -55,6 +55,7 @@ import com.aevonex.stashio.ui.components.NoteCategoriesDialog
 import com.aevonex.stashio.ui.components.NewNoteDialog
 import com.aevonex.stashio.ui.editor.AttachmentsDialog
 import com.aevonex.stashio.ui.editor.ChecklistScreen
+import com.aevonex.stashio.ui.editor.LockedNoteScreen
 import com.aevonex.stashio.ui.editor.NotePersister
 import com.aevonex.stashio.ui.editor.SecretNoteScreen
 import com.aevonex.stashio.ui.editor.NoteSnapshot
@@ -140,7 +141,7 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
                     color = p.muted, modifier = Modifier.padding(24.dp),
                 )
             }
-            val openNote = { n: NoteTileModel -> if (!n.locked) editor = EditorTarget.Existing(n.id) else menuFor = n.id }
+            val openNote = { n: NoteTileModel -> editor = EditorTarget.Existing(n.id) }
             if (style == StashioStyle.DRAWER) LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
@@ -288,6 +289,16 @@ private fun NoteEditorHost(
         onChange = { t, m -> snap = snap.copy(title = t, markdown = m); saveSoon(500) },
         onClose = { t, m ->
             snap = snap.copy(title = t, markdown = m)
+            saveJob?.cancel()
+            scope.launch { runCatching { persister.save(snap) }; onClose() }
+        },
+        onColorClick = { pickColor = true },
+        onCategoriesClick = { pickCategories = true },
+    ) else if (type == NoteType.LOCKED_NOTE) LockedNoteScreen(
+        initialTitle = startTitle, initialSealed = startFields, color = snap.color,
+        onChange = { t, f -> snap = snap.copy(title = t, fields = f); saveSoon(300) },
+        onClose = { t, f ->
+            snap = snap.copy(title = t, fields = f)
             saveJob?.cancel()
             scope.launch { runCatching { persister.save(snap) }; onClose() }
         },

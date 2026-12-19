@@ -187,6 +187,7 @@ fun NoteType.label() = when (this) {
     NoteType.WALLET_PASSPHRASE -> "Wallet"
     NoteType.WALLET_PRIVATE_KEY -> "Wallet"
     NoteType.RECOVERY_CODES -> "Codes"
+    NoteType.LOCKED_NOTE -> "Locked"
 }
 
 /** The Shape-tiles mark: six different shapes, chosen by position so neighbouring tiles differ. */

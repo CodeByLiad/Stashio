@@ -18,6 +18,9 @@ enum class NoteType {
     WALLET_PASSPHRASE,
     WALLET_PRIVATE_KEY,
     RECOVERY_CODES,
+
+    /** Text sealed under its own password (see crypto/NoteLock). Only the title is searchable. */
+    LOCKED_NOTE,
     ;
 
     /** Only these kinds have their body and list items searched. Secret kinds match on title alone. */

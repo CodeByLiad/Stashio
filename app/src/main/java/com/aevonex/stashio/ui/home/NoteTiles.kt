@@ -28,7 +28,7 @@ fun NoteDetails.toTile(): NoteTileModel {
         type = n.type,
         color = n.color,
         pinned = n.pinned,
-        locked = false, // per-note passwords arrive with the locked-note screens
+        locked = n.type == NoteType.LOCKED_NOTE,
         categories = labels.map { it.name },
         preview = if (searchable && n.type == NoteType.TEXT) RichDoc.plainTextOf(n.body) else "",
         checklist = if (n.type == NoteType.CHECKLIST) items.map { ChecklistLine(it.text, it.checked) } else emptyList(),
