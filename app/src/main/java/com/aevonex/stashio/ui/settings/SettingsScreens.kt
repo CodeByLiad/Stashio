@@ -54,15 +54,20 @@ internal fun Header(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsHub(onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit) {
+fun SettingsHub(
+    onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onPrivacy: () -> Unit, onAbout: () -> Unit,
+    onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit,
+) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Header("Settings", onBack)
         HubRow("Appearance", "Style, colour theme, light or dark", onAppearance)
         HubRow("Security", "Auto-lock, wrong password limits, lock now", onSecurity)
         if (onBackup != null) HubRow("Backup", "Save and restore an encrypted copy, health of your backups", onBackup)
+        HubRow("Privacy", "Clipboard, disguised icon, rooted-phone warning", onPrivacy)
         HubRow("Archive", "Notes you put away without deleting", onArchive)
         HubRow("Trash", "Deleted notes stay for 30 days", onTrash)
+        HubRow("About and donate", "Version, privacy promise, ways to support", onAbout)
     }
 }
 
@@ -203,7 +208,7 @@ internal fun Section(title: String) {
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),

@@ -87,7 +87,6 @@ fun SecretText(text: String, revealed: Boolean, style: TextStyle, color: Color, 
 /** Copies a secret in a way that keeps it out of clipboard previews and clears it again after 30 seconds. */
 object SecureClipboard {
     private const val LABEL = "Stashio"
-    private const val CLEAR_AFTER_MS = 30_000L
     private val handler = Handler(Looper.getMainLooper())
     private var pending: Runnable? = null
 
@@ -98,10 +97,13 @@ object SecureClipboard {
         cm.setPrimaryClip(clip)
         pending?.let(handler::removeCallbacks)
         val job = Runnable { clearIfOurs(cm) }
-        pending = job
-        handler.postDelayed(job, CLEAR_AFTER_MS)
+        val seconds = com.aevonex.stashio.lock.AppPrefs(context).clipboardSeconds
+        if (seconds > 0) {
+            pending = job
+            handler.postDelayed(job, seconds * 1000L)
+        }
         // Android 13 and later show their own "copied" confirmation.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, "Copied. It clears in 30 seconds.", Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, if (seconds > 0) "Copied. It clears in $seconds seconds." else "Copied.", Toast.LENGTH_SHORT).show()
     }
 
     private fun clearIfOurs(cm: ClipboardManager) {

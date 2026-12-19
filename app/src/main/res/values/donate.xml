@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Donation details shown under Settings > About and donate. A line left empty is simply not shown.
+  Fill these in before release; the app never invents or changes them. Plain links and plain text only.
+-->
+<resources>
+    <string name="donate_patreon_url" translatable="false"></string>
+    <string name="donate_btc_address" translatable="false"></string>
+    <string name="donate_eth_address" translatable="false"></string>
+    <string name="donate_other_label" translatable="false"></string>
+    <string name="donate_other_address" translatable="false"></string>
+</resources>

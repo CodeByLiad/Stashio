@@ -36,7 +36,7 @@ import com.aevonex.stashio.ui.theme.AppearanceStore
 import com.aevonex.stashio.ui.theme.StashioTheme
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, BACKUP, ARCHIVE, TRASH }
+private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, BACKUP, PRIVACY, ABOUT, ARCHIVE, TRASH }
 
 class MainActivity : FragmentActivity() {
     private lateinit var session: VaultSession
@@ -77,9 +77,17 @@ class MainActivity : FragmentActivity() {
                           text = { androidx.compose.material3.Text("${missed.size} wrong password${if (missed.size == 1) " was" else "s were"} typed since you last opened Stashio. The most recent was at ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(missed.last()))}. See all of them under Settings, Security.") },
                           confirmButton = { androidx.compose.material3.TextButton(onClick = { session.intruders.markSeen(System.currentTimeMillis()); missed = emptyList() }) { androidx.compose.material3.Text("OK") } },
                       )
+                      // Tell the owner once if the phone looks rooted.
+                      var rootNote by remember(repo) { mutableStateOf(!session.inDecoy && com.aevonex.stashio.lock.RootCheck.looksRooted() && !com.aevonex.stashio.lock.AppPrefs(this@MainActivity).rootWarned) }
+                      if (rootNote) androidx.compose.material3.AlertDialog(
+                          onDismissRequest = { },
+                          title = { androidx.compose.material3.Text("This phone looks rooted") },
+                          text = { androidx.compose.material3.Text("Apps with root access can read what Stashio shows while it is unlocked. Your notes stay encrypted on disk, but do not rely on Stashio on a phone you do not control.") },
+                          confirmButton = { androidx.compose.material3.TextButton(onClick = { com.aevonex.stashio.lock.AppPrefs(this@MainActivity).rootWarned = true; rootNote = false }) { androidx.compose.material3.Text("I understand") } },
+                      )
                       when (route) {
                         Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
-                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
                         Route.ARCHIVE -> {
                             val scope = rememberCoroutineScope()
                             val list by repo.archived.collectSafely(repo, emptyList())
@@ -95,6 +103,8 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                         Route.BACKUP -> com.aevonex.stashio.ui.settings.BackupScreen(repo, { (state as SessionState.Unlocked).vault.copyDataKey() }, { route = Route.SETTINGS })
+                        Route.PRIVACY -> com.aevonex.stashio.ui.settings.PrivacyScreen { route = Route.SETTINGS }
+                        Route.ABOUT -> com.aevonex.stashio.ui.settings.AboutScreen { route = Route.SETTINGS }
                         Route.APPEARANCE -> AppearanceScreen(appearance, onChange = { store.update(it) }, onBack = { route = Route.SETTINGS })
                         Route.SECURITY -> {
                             var bioOn by remember { mutableStateOf(session.biometricsEnabled()) }
