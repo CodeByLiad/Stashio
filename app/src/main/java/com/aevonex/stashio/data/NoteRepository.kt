@@ -135,6 +135,13 @@ class NoteRepository(
 
     // ---- search
     /** Case-insensitive substring search over titles, and over text and list items of non-secret notes. */
+    /** Backups are built from this. */
+    fun archive(): com.aevonex.stashio.backup.VaultArchive = com.aevonex.stashio.backup.VaultArchive(dao, attachments)
+
+    suspend fun noteCount(): Int = dao.noteCount()
+
+    suspend fun lastChange(): Long = dao.lastChange()
+
     suspend fun search(query: String): List<NoteDetails> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()

@@ -54,19 +54,20 @@ internal fun Header(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsHub(onAppearance: () -> Unit, onSecurity: () -> Unit, onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit) {
+fun SettingsHub(onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Header("Settings", onBack)
         HubRow("Appearance", "Style, colour theme, light or dark", onAppearance)
         HubRow("Security", "Auto-lock, wrong password limits, lock now", onSecurity)
+        if (onBackup != null) HubRow("Backup", "Save and restore an encrypted copy, health of your backups", onBackup)
         HubRow("Archive", "Notes you put away without deleting", onArchive)
         HubRow("Trash", "Deleted notes stay for 30 days", onTrash)
     }
 }
 
 @Composable
-private fun HubRow(title: String, blurb: String, onClick: () -> Unit) {
+internal fun HubRow(title: String, blurb: String, onClick: () -> Unit) {
     val p = LocalPalette.current
     Column(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
@@ -196,7 +197,7 @@ private fun IntruderSection(x: SecurityExtras) {
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     val p = LocalPalette.current
     Text(title, color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp))
 }

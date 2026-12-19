@@ -66,6 +66,23 @@ abstract class NoteDao {
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM attachments WHERE noteId = :noteId")
     abstract suspend fun nextAttachmentPosition(noteId: String): Int
 
+    // ---- backup
+    @Transaction
+    @Query("SELECT * FROM notes")
+    abstract suspend fun allNotes(): List<NoteDetails>
+
+    @Query("SELECT * FROM labels")
+    abstract suspend fun allLabels(): List<LabelEntity>
+
+    @Query("SELECT COUNT(*) FROM attachments WHERE id = :id")
+    abstract suspend fun attachmentCount(id: String): Int
+
+    @Query("SELECT COUNT(*) FROM notes")
+    abstract suspend fun noteCount(): Int
+
+    @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM notes")
+    abstract suspend fun lastChange(): Long
+
     // ---- writing
     // Upsert, never REPLACE: REPLACE deletes the row first, which would cascade-delete a note's items and files.
     @Upsert abstract suspend fun upsert(note: NoteEntity)

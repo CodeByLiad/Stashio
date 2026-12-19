@@ -36,7 +36,7 @@ import com.aevonex.stashio.ui.theme.AppearanceStore
 import com.aevonex.stashio.ui.theme.StashioTheme
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, ARCHIVE, TRASH }
+private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, BACKUP, ARCHIVE, TRASH }
 
 class MainActivity : FragmentActivity() {
     private lateinit var session: VaultSession
@@ -79,7 +79,7 @@ class MainActivity : FragmentActivity() {
                       )
                       when (route) {
                         Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
-                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
                         Route.ARCHIVE -> {
                             val scope = rememberCoroutineScope()
                             val list by repo.archived.collectSafely(repo, emptyList())
@@ -94,6 +94,7 @@ class MainActivity : FragmentActivity() {
                                 { scope.launch { repo.emptyTrash() } }, { route = Route.SETTINGS },
                             )
                         }
+                        Route.BACKUP -> com.aevonex.stashio.ui.settings.BackupScreen(repo, { (state as SessionState.Unlocked).vault.copyDataKey() }, { route = Route.SETTINGS })
                         Route.APPEARANCE -> AppearanceScreen(appearance, onChange = { store.update(it) }, onBack = { route = Route.SETTINGS })
                         Route.SECURITY -> {
                             var bioOn by remember { mutableStateOf(session.biometricsEnabled()) }
