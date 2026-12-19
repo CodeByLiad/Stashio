@@ -79,11 +79,18 @@ types add protection for wallet secrets, recovery codes and anything else.
 - Secret note kinds keep their secrets in a separate `fields` column that search
   never reads; they are findable by title only.
 - Per-note locks (milestone 6) will encrypt a note's content under its own key.
-- Argon2 cost, measured on an x86_64 emulator only (NOT a phone): UNLOCK
-  (64 MiB, 3 passes) took 2.3 to 4.8 s; BACKUP (128 MiB, 4 passes) took 7.8 s
-  with `largeHeap` and 38 s without it. Too slow for unlock. Must be re-measured
-  on real mid-range and low-end phones, then tuned (lower memory/passes, or a
-  native Argon2 if F-Droid accepts it) before launch.
+- Argon2 cost is calibrated per device (`Argon2Calibrator`): it times a 16 MiB
+  probe, assumes cost scales with memory x passes, and picks the memory that hits
+  a target time. UNLOCK targets 1 s at 3 passes, clamped to 19 to 64 MiB (19 MiB x 3
+  is the floor, above the OWASP minimum). BACKUP targets 6 s at 4 passes, clamped
+  to 64 to 128 MiB. Parameters are stored in each header, so a vault made on a fast
+  phone still opens on a slow one. Callers must pass `forUnlock()` / `forBackup()`;
+  `changePassword` should recalibrate.
+- Measured on an x86_64 emulator only (NOT a phone): UNLOCK chose 34 MiB x 3 and a
+  real run took 925 ms (target 1000). BACKUP hit its 64 MiB floor and took 6.9 s
+  (target 6 s; the floor wins over speed). Before the fix: 64 MiB x 3 took 2.3 to
+  4.8 s and 128 MiB x 4 took 38 s without `largeHeap` (7.8 s with it). Still to
+  measure on real mid-range and low-end phones.
 
 ## 4. Technology
 

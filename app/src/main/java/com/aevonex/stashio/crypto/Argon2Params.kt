@@ -20,10 +20,12 @@ data class Argon2Params(val memoryKiB: Int, val iterations: Int, val parallelism
         const val MAX_ITERATIONS = 16
         const val MAX_PARALLELISM = 4
 
-        /** App unlock and per-note locks. Runs on every unlock, so it is kept to roughly a second on a phone. */
-        val UNLOCK = Argon2Params(memoryKiB = 65_536, iterations = 3, parallelism = 1)
+        /**
+         * Safe defaults used only when no calibration was done. Real use goes through [Argon2Calibrator], which
+         * tunes the cost to the phone. Both defaults sit at or above the OWASP minimum (19 MiB, 2 passes).
+         */
+        val UNLOCK = Argon2Params(memoryKiB = 32_768, iterations = 3, parallelism = 1)
 
-        /** Backups. Runs rarely and is the target of offline guessing if a Google account is stolen: costlier. */
-        val BACKUP = Argon2Params(memoryKiB = 131_072, iterations = 4, parallelism = 1)
+        val BACKUP = Argon2Params(memoryKiB = 65_536, iterations = 4, parallelism = 1)
     }
 }
