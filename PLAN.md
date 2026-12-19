@@ -88,8 +88,9 @@ types add protection for wallet secrets, recovery codes and anything else.
 ## 5. Identity
 
 - App name: Stashio
-- Package ID: `com.aevonex.stashio` (requires owning aevonex.com; otherwise use
-  `io.github.<user>.stashio`. Decide before first signed build, it cannot change.)
+- Package ID: `com.aevonex.stashio` (DECIDED). Same convention as Pursio
+  (`com.aevonex.pursio`). F-Droid and other stores do not verify the domain.
+  Permanent once published.
 - License: GPL-3.0-or-later
 - Known name risks (not legal advice): an iOS budgeting app named Stashio exists;
   US trademarks "STASHIO" (bag pouches) and "STASHIOS" (pet treats) are unrelated
