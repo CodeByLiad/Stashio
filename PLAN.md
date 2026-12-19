@@ -75,8 +75,9 @@ types add protection for wallet secrets, recovery codes and anything else.
 
 - Kotlin + Jetpack Compose, Material 3, min SDK 26 (Android 8)
 - Room with SQLCipher (or equivalent encrypted storage), WorkManager for reminders
-- Argon2: a Kotlin/JNI open-source library (e.g. Lazysodium or argon2kt); verified
-  for F-Droid compatibility before adoption
+- Argon2id: Bouncy Castle `bcprov` lightweight API (pure Java, no native code, so
+  nothing prebuilt to verify for F-Droid). DECIDED and implemented; checked against
+  the RFC 9106 test vector. Cost on real phones still to be measured (see crypto notes).
 - Crypto: AES-256-GCM via platform providers / libsodium
 - Biometrics: androidx.biometric
 - Google Drive: AppAuth (open source, browser login) + Drive REST, scope
