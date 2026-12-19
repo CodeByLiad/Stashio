@@ -1,0 +1,130 @@
+# Stashio — Project Plan
+
+Free, open-source (GPL-3.0-or-later), offline-first encrypted vault for Android.
+Publisher: Aevonex. Everything ships together in the first public release (no v1/v2 staging).
+Internal milestones exist only to order the work; nothing is published until all are done.
+
+## 1. What it is
+
+A Google-Keep-style notes app where everything is encrypted on the device.
+A note can hold text, a checklist, multiple photos and documents. Special note
+types add protection for wallet secrets, recovery codes and anything else.
+
+## 2. Features (all in the first release)
+
+**Notes (core unit)**
+- Text notes, checklists, multiple photos and documents per note
+- Pin, color, labels, search, archive, trash (auto-delete after 30 days)
+- Version history per note
+- Reminders for checklists and "review your backup"
+- Share into Stashio from other apps (photo, PDF, text)
+- Document scanner (CameraX + own crop/enhance, no proprietary SDK)
+- Import from plain text and Google Keep export
+
+**Secret types**
+- Wallet passphrase: all words blurred, one eye icon beside them toggles reveal;
+  auto re-blur after ~30 s and when the app is backgrounded
+- Wallet private key: blurred with the same eye toggle; separate fields for
+  wallet name, network, public address, purpose
+- Recovery codes: list of codes, per-code "used" marker, copy with auto-clear
+- Locked note: any note can get its own extra password on top of the master one
+- Offline BIP-39 word-list checker for typo warnings (nothing leaves the device)
+- Re-authentication (biometric or password) before revealing any secret
+
+**App protection**
+- Master password unlock, optional biometrics
+- Auto-lock on timeout / background
+- Escalating delay after wrong passwords; optional wipe after N failures (off by default)
+- Duress password opening a decoy vault
+- Intruder log (time of failed attempts)
+- Root/tamper warning
+- Screenshots and recents preview blocked (FLAG_SECURE)
+- Clipboard auto-clear
+- Optional disguise (neutral launcher name and icon)
+- Dark mode
+
+**Backup and restore (manual only)**
+- Separate backup password (not the master password)
+- Targets: Google Drive (hidden app-data folder), local file, WebDAV/Nextcloud
+- Encrypted before leaving the device; the password is never uploaded
+- Test-restore button that verifies a backup decrypts without changing anything
+- Backup health indicator and a printable backup-password recovery sheet
+- Restore: choose merge or replace
+
+**Support**
+- Donate screen: Patreon link plus crypto address with copy button and QR
+  (plain links only, no payment SDKs; address also published in the README)
+
+## 3. Security design
+
+- All data encrypted at rest: encrypted database plus encrypted attachment files.
+- Master password -> Argon2id -> key that wraps a random data key; data key held
+  by an Android Keystore key where hardware-backed storage is available.
+- Backup: separate password -> Argon2id (high cost) -> AES-256-GCM. Format is
+  versioned and documented so it can be decrypted independently of the app.
+- Honest limit, shown in the UI: a thief with the Google account can copy the
+  encrypted backup and guess passwords offline, so a long passphrase is
+  required and the strength meter enforces a minimum.
+- A forgotten password means data is unrecoverable; this is warned before the
+  first backup and first use.
+- `allowBackup=false` so Android's own cloud backup never copies the vault.
+- No analytics, ads, crash reporters or network calls except user-started backup.
+- Secrets held in memory only while shown; zeroed after use where practical.
+
+## 4. Technology
+
+- Kotlin + Jetpack Compose, Material 3, min SDK 26 (Android 8)
+- Room with SQLCipher (or equivalent encrypted storage), WorkManager for reminders
+- Argon2: a Kotlin/JNI open-source library (e.g. Lazysodium or argon2kt); verified
+  for F-Droid compatibility before adoption
+- Crypto: AES-256-GCM via platform providers / libsodium
+- Biometrics: androidx.biometric
+- Google Drive: AppAuth (open source, browser login) + Drive REST, scope
+  `drive.appdata` only. No Google Play Services anywhere.
+- WebDAV: small open-source client (OkHttp based)
+- Camera/scanner: CameraX plus our own edge detection
+- Rule: every dependency must be FOSS-licensed and free of tracking, or it is out.
+
+## 5. Identity
+
+- App name: Stashio
+- Package ID: `com.aevonex.stashio` (requires owning aevonex.com; otherwise use
+  `io.github.<user>.stashio`. Decide before first signed build, it cannot change.)
+- License: GPL-3.0-or-later
+- Known name risks (not legal advice): an iOS budgeting app named Stashio exists;
+  US trademarks "STASHIO" (bag pouches) and "STASHIOS" (pet treats) are unrelated
+  classes. Re-check USPTO TSDR before public launch.
+
+## 6. Internal milestones (no separate public releases)
+
+1. Project setup: Gradle, CI, lint, reproducible-build config, license headers
+2. Crypto core and key management, with unit tests and test vectors
+3. Encrypted storage, note model, attachments
+4. Notes UI: list, editor, checklists, photos/documents, search, labels, pin, trash
+5. Unlock flow: master password, biometrics, auto-lock, failed-attempt handling
+6. Secret types: blurred/eye reveal, re-auth, recovery codes, locked notes, BIP-39 checker
+7. Backup format, local file target, test-restore
+8. Google Drive (AppAuth) and WebDAV targets
+9. Extras: share-into, scanner, reminders, version history, imports, duress vault,
+   intruder log, disguise, donate screen
+10. Hardening and QA: security review, device matrix, accessibility, translations
+11. Release prep: F-Droid metadata, reproducible build verification, signing,
+    README, privacy statement, store listings
+
+## 7. Distribution (all free)
+
+- F-Droid (needs reproducible/source build, no proprietary deps)
+- IzzyOnDroid, GitHub Releases (for Obtainium users)
+- Accrescent: check current fees before committing
+- Google Play is excluded (one-time developer fee)
+
+Open item: Google OAuth ties login to the app signing key. F-Droid signs with
+its own key unless builds are reproducible, so the OAuth client setup for
+Drive must be settled at milestone 8 and re-verified at milestone 11.
+
+## 8. Repository
+
+- Private GitHub repository during development; made public right before
+  publishing to the FOSS stores.
+- Before going public: secrets scan, license headers, README, SECURITY.md
+  (how to report vulnerabilities), CONTRIBUTING.md, donation addresses verified.
