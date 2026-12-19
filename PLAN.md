@@ -146,7 +146,9 @@ types add protection for wallet secrets, recovery codes and anything else.
 4. Notes UI: list, editor, checklists, photos/documents, search, labels, pin, trash
 5. Unlock flow: master password, biometrics, auto-lock, failed-attempt handling
    Done: master password setup/unlock, escalating delay, optional wipe, auto-lock, Security settings.
-   Still to do: biometrics, duress password and intruder log (all need the Keystore wrap layer),
+   Biometrics done: the data key is wrapped by a Keystore AES-GCM key (StrongBox when present) that needs a
+   strong fingerprint/face check for every use and is destroyed by Android when fingerprints change;
+   password still required every 7 days. Still to do: duress password and intruder log,
    password-strength meter. The counters live in app storage, so they slow guessing on the phone
    only; the Argon2id password is what protects copied files.
 6. Secret types: blurred/eye reveal, re-auth, recovery codes, locked notes, BIP-39 checker

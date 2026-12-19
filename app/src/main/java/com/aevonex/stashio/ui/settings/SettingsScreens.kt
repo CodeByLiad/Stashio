@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aevonex.stashio.lock.AutoLockOption
+import com.aevonex.stashio.lock.BiometricPolicy
 import com.aevonex.stashio.lock.LockPolicy
 import com.aevonex.stashio.lock.LockStore
 import com.aevonex.stashio.ui.theme.LocalPalette
@@ -70,13 +73,23 @@ private fun HubRow(title: String, blurb: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun SecurityScreen(settings: LockStore, onLockNow: () -> Unit, onBack: () -> Unit) {
+fun SecurityScreen(
+    settings: LockStore, bioBlockedReason: String?, bioEnabled: Boolean, bioMessage: String?, onBioChange: (Boolean) -> Unit,
+    onLockNow: () -> Unit, onBack: () -> Unit,
+) {
     val p = LocalPalette.current
     var autoLock by remember { mutableStateOf(settings.autoLock) }
     var wipeAfter by remember { mutableStateOf(settings.wipeAfter) }
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header("Security", onBack)
+        Section("Fingerprint or face")
+        BiometricRow(bioBlockedReason, bioEnabled, onBioChange)
+        Text(
+            bioMessage ?: ("Opens the vault without typing the password. The password is still asked every ${BiometricPolicy.MAX_DAYS} days, " +
+                "after fingerprints change, and whenever you lock the vault from this screen."),
+            color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
         Section("Lock when I leave the app")
         AutoLockOption.entries.forEach { o ->
             Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
@@ -114,5 +127,23 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = p.primary, unselectedColor = p.muted), modifier = Modifier.padding(8.dp))
         Text(label, color = p.ink, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun BiometricRow(blockedReason: String?, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Unlock with biometrics", color = p.ink, fontSize = 16.sp)
+            if (blockedReason != null) Text(blockedReason, color = p.muted, fontSize = 14.sp)
+        }
+        Switch(
+            checked = enabled, onCheckedChange = onChange, enabled = blockedReason == null,
+            colors = SwitchDefaults.colors(checkedTrackColor = p.primary, checkedThumbColor = p.onPrimary),
+        )
     }
 }

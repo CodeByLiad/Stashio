@@ -29,6 +29,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -159,6 +163,11 @@ fun SetupScreen(session: VaultSession) {
 @Composable
 fun UnlockScreen(session: VaultSession) {
     val p = LocalPalette.current
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+    val bioReady = remember { session.biometricsUsable() && biometricSupport(context) == BioSupport.AVAILABLE }
+    val bioNeedsPassword = remember { session.biometricsEnabled() && !session.biometricsUsable() }
+    var autoTried by rememberSaveable { mutableStateOf(false) }
     var pw by remember { mutableStateOf("") }
     var show by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -166,6 +175,25 @@ fun UnlockScreen(session: VaultSession) {
     var waitUntil by remember { mutableLongStateOf(SystemClock.elapsedRealtime() + session.remainingMillis()) }
     var left by remember { mutableLongStateOf(0L) }
     val scope = rememberCoroutineScope()
+
+    fun tryBiometric() {
+        val act = activity ?: return
+        if (busy) return
+        val cipher = session.beginBiometricUnlock()
+        if (cipher == null) {
+            message = "Fingerprint unlock was turned off because the phone's fingerprints changed. Use your password."
+            return
+        }
+        showBiometricPrompt(act, "Unlock Stashio", "Use your fingerprint or face", cipher,
+            onSuccess = { c -> scope.launch { if (!session.finishBiometricUnlock(c)) message = "Could not unlock. Use your password." } },
+            onFail = { err -> if (err != null) message = err })
+    }
+
+    // Offer the prompt once each time the screen appears, only while the app is in front.
+    LifecycleResumeEffect(Unit) {
+        if (bioReady && !autoTried) { autoTried = true; tryBiometric() }
+        onPauseOrDispose {}
+    }
 
     LaunchedEffect(waitUntil) {
         while (true) {
@@ -212,5 +240,12 @@ fun UnlockScreen(session: VaultSession) {
             Text(it, color = p.warn, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         PrimaryButton(if (busy) "Unlocking..." else "Unlock", enabled = !busy && left == 0L && pw.isNotEmpty()) { submit() }
+        if (bioReady) Text(
+            "Use fingerprint or face", color = p.primary, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { tryBiometric() }.padding(vertical = 14.dp),
+        ) else if (bioNeedsPassword) Text(
+            "Type your password now and then, so you never forget it. Fingerprint unlock is back after that.",
+            color = p.muted, fontSize = 14.sp,
+        )
     }
 }

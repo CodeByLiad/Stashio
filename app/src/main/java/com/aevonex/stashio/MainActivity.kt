@@ -4,13 +4,14 @@ package com.aevonex.stashio
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,7 +20,10 @@ import com.aevonex.stashio.lock.AutoLockOption
 import com.aevonex.stashio.lock.SessionState
 import com.aevonex.stashio.lock.VaultSession
 import com.aevonex.stashio.ui.home.HomePreviewScreen
+import com.aevonex.stashio.ui.lock.BioSupport
 import com.aevonex.stashio.ui.lock.SetupScreen
+import com.aevonex.stashio.ui.lock.biometricSupport
+import com.aevonex.stashio.ui.lock.showBiometricPrompt
 import com.aevonex.stashio.ui.lock.UnlockScreen
 import com.aevonex.stashio.ui.settings.AppearanceScreen
 import com.aevonex.stashio.ui.settings.SecurityScreen
@@ -29,7 +33,7 @@ import com.aevonex.stashio.ui.theme.StashioTheme
 
 private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var session: VaultSession
 
     /** When the app left the screen, on a clock that keeps counting while the phone sleeps and cannot be set back. */
@@ -60,11 +64,34 @@ class MainActivity : ComponentActivity() {
                         Route.HOME -> HomePreviewScreen(onOpenSettings = { route = Route.SETTINGS })
                         Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, { route = Route.HOME })
                         Route.APPEARANCE -> AppearanceScreen(appearance, onChange = { store.update(it) }, onBack = { route = Route.SETTINGS })
-                        Route.SECURITY -> SecurityScreen(session.settings, onLockNow = { session.lock() }, onBack = { route = Route.SETTINGS })
+                        Route.SECURITY -> {
+                            var bioOn by remember { mutableStateOf(session.biometricsEnabled()) }
+                            var bioMsg by remember { mutableStateOf<String?>(null) }
+                            val support = remember { biometricSupport(this@MainActivity) }
+                            SecurityScreen(
+                                session.settings, support.reason, bioOn, bioMsg,
+                                onBioChange = { want -> if (want) enableBiometrics({ bioOn = it }, { bioMsg = it }) else { session.disableBiometrics(); bioOn = false; bioMsg = null } },
+                                onLockNow = { session.lock() }, onBack = { route = Route.SETTINGS },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    /** Turning biometrics on needs one real fingerprint check, which also proves a sensor is enrolled. */
+    private fun enableBiometrics(setOn: (Boolean) -> Unit, setMessage: (String?) -> Unit) {
+        setMessage(null)
+        val cipher = session.beginEnableBiometrics()
+        if (cipher == null) { setMessage("Could not set up biometrics on this phone."); return }
+        showBiometricPrompt(
+            this, "Turn on biometric unlock", "Confirm with your fingerprint or face", cipher,
+            onSuccess = { c ->
+                if (session.finishEnableBiometrics(c)) setOn(true) else setMessage("Could not save biometric unlock. Try again.")
+            },
+            onFail = { err -> session.disableBiometrics(); if (err != null) setMessage(err) },
+        )
     }
 
     override fun onStop() {

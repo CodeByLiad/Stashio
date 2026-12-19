@@ -51,6 +51,12 @@ class VaultStorage(
         return open(VaultKeyring.unlock(headerFile.readBytes(), password))
     }
 
+    /** Opens the vault with a data key that the caller already has, for example one released by the Keystore after a fingerprint. Wipes [dataKey] on failure and takes ownership on success. */
+    fun unlockWithDataKey(dataKey: ByteArray): UnlockedVault {
+        check(exists()) { "no vault to unlock" }
+        return open(dataKey)
+    }
+
     /** Re-wraps the data key under a new password. Stored notes and files are not touched. */
     fun changePassword(
         oldPassword: CharArray,
@@ -111,6 +117,13 @@ class UnlockedVault internal constructor(
     clock: () -> Long,
 ) : Closeable {
     val notes: NoteRepository = NoteRepository(database, attachments, clock)
+
+    /** A copy of the data key for wrapping it (for example under a Keystore key). The caller must wipe the copy. */
+    @Synchronized
+    fun copyDataKey(): ByteArray {
+        check(isOpen) { "vault is closed" }
+        return dataKey.copyOf()
+    }
 
     @Volatile
     var isOpen: Boolean = true

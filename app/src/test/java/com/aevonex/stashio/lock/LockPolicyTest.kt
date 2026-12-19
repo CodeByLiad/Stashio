@@ -12,6 +12,7 @@ class LockPolicyTest {
         override var lockedUntil = 0L
         override var wipeAfter = 0
         override var autoLock = AutoLockOption.DEFAULT
+        override var lastPasswordAt = 0L
     }
 
     private var now = 1_000_000L
@@ -87,5 +88,24 @@ class LockPolicyTest {
         assertEquals("2 minutes", LockPolicy.formatWait(61_000))
         assertEquals("15 minutes", LockPolicy.formatWait(900_000))
         assertEquals("1 hour", LockPolicy.formatWait(3_600_000))
+    }
+}
+
+class BiometricPolicyTest {
+    private val day = 24L * 3_600_000L
+
+    @Test fun neverTypedMeansPasswordNeeded() {
+        assertEquals(false, BiometricPolicy.allowed(0L, 5 * day))
+    }
+
+    @Test fun allowedUntilTheLimit() {
+        val t = 100 * day
+        assertEquals(true, BiometricPolicy.allowed(t, t))
+        assertEquals(true, BiometricPolicy.allowed(t, t + 7 * day))
+        assertEquals(false, BiometricPolicy.allowed(t, t + 7 * day + 1))
+    }
+
+    @Test fun clockMovedBackMeansPasswordNeeded() {
+        assertEquals(false, BiometricPolicy.allowed(100 * day, 99 * day))
     }
 }

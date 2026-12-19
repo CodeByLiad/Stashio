@@ -58,6 +58,8 @@ interface LockStore {
     var lockedUntil: Long
     var wipeAfter: Int
     var autoLock: AutoLockOption
+    /** Wall-clock time the master password was last typed correctly. */
+    var lastPasswordAt: Long
 }
 
 sealed interface FailureResult {
