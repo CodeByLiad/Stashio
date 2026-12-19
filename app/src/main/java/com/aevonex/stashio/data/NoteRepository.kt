@@ -159,6 +159,8 @@ class NoteRepository(
 
     suspend fun labelList(): List<LabelEntity> = dao.allLabels()
 
+    suspend fun allIds(): List<String> = dao.allIds()
+
     suspend fun noteCount(): Int = dao.noteCount()
 
     suspend fun lastChange(): Long = dao.lastChange()

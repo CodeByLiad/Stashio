@@ -261,6 +261,10 @@ private fun NoteEditorHost(
     var pickCategories by remember { mutableStateOf(false) }
     var showFiles by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showRemind by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
+    val hostContext = androidx.compose.ui.platform.LocalContext.current
+    val inDecoy = remember { com.aevonex.stashio.lock.VaultSession.get(hostContext).inDecoy }
     var files by remember(persister) { mutableStateOf(start?.attachments ?: emptyList()) }
     val canAttach = type == NoteType.TEXT || type == NoteType.CHECKLIST
 
@@ -321,11 +325,23 @@ private fun NoteEditorHost(
         onClick = { showFiles = true },
         modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp, top = 4.dp),
     ) { Text(if (files.isEmpty()) "Attach" else "Files (${files.size})", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
-    if (type == NoteType.TEXT && persister.noteId != null) androidx.compose.material3.TextButton(
-        onClick = { showHistory = true },
+    if (canAttach) androidx.compose.material3.TextButton(
+        onClick = { showMore = true },
         modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 150.dp, top = 4.dp),
-    ) { Text("History", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
+    ) { Text("More", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
+    if (showMore) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showMore = false },
+        title = { Text("More for this note") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                if (!inDecoy) androidx.compose.material3.TextButton(onClick = { showMore = false; showRemind = true }) { Text("Remind me") }
+                if (type == NoteType.TEXT) androidx.compose.material3.TextButton(onClick = { showMore = false; showHistory = true }) { Text("Earlier versions") }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { showMore = false }) { Text("Close") } },
+    )
     }
+    if (showRemind) com.aevonex.stashio.ui.editor.ReminderDialog(noteId = { persister.ensureCreated(snap) }, onDismiss = { showRemind = false })
     if (showHistory) persister.noteId?.let { nid ->
         com.aevonex.stashio.ui.editor.HistoryDialog(
             repo = repo, noteId = nid,

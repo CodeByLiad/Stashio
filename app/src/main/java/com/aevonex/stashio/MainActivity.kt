@@ -109,6 +109,8 @@ class MainActivity : FragmentActivity() {
                           text = { androidx.compose.material3.Text("${missed.size} wrong password${if (missed.size == 1) " was" else "s were"} typed since you last opened Stashio. The most recent was at ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(missed.last()))}. See all of them under Settings, Security.") },
                           confirmButton = { androidx.compose.material3.TextButton(onClick = { session.intruders.markSeen(System.currentTimeMillis()); missed = emptyList() }) { androidx.compose.material3.Text("OK") } },
                       )
+                      // Forget reminders for notes that no longer exist.
+                      LaunchedEffect(repo) { if (!session.inDecoy) runCatching { com.aevonex.stashio.reminders.Reminders(this@MainActivity).prune(repo.allIds()) } }
                       // Save what another app shared, now that the vault is open.
                       LaunchedEffect(pendingShare, repo) {
                           val share = pendingShare ?: return@LaunchedEffect

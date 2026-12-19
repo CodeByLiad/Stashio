@@ -80,6 +80,9 @@ abstract class NoteDao {
     @Query("SELECT COUNT(*) FROM notes")
     abstract suspend fun noteCount(): Int
 
+    @Query("SELECT id FROM notes")
+    abstract suspend fun allIds(): List<String>
+
     @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM notes")
     abstract suspend fun lastChange(): Long
 
