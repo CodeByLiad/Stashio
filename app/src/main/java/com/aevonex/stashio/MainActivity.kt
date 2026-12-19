@@ -29,6 +29,7 @@ import com.aevonex.stashio.ui.lock.biometricSupport
 import com.aevonex.stashio.ui.lock.showBiometricPrompt
 import com.aevonex.stashio.ui.lock.UnlockScreen
 import com.aevonex.stashio.ui.settings.AppearanceScreen
+import com.aevonex.stashio.ui.settings.SecurityExtras
 import com.aevonex.stashio.ui.settings.SecurityScreen
 import com.aevonex.stashio.ui.settings.SettingsHub
 import com.aevonex.stashio.ui.theme.AppearanceStore
@@ -68,6 +69,14 @@ class MainActivity : FragmentActivity() {
                       val repo = (state as SessionState.Unlocked).vault.notes
                       // Once per unlock: delete notes that sat in the trash for 30 days and files nothing refers to.
                       LaunchedEffect(repo) { runCatching { repo.purgeExpiredTrash(); repo.sweepOrphanFiles() } }
+                      // Tell the owner once if someone typed a wrong password while they were away.
+                      var missed by remember(repo) { mutableStateOf(if (session.inDecoy) emptyList() else session.intruders.unseen()) }
+                      if (missed.isNotEmpty()) androidx.compose.material3.AlertDialog(
+                          onDismissRequest = { session.intruders.markSeen(System.currentTimeMillis()); missed = emptyList() },
+                          title = { androidx.compose.material3.Text("Wrong passwords") },
+                          text = { androidx.compose.material3.Text("${missed.size} wrong password${if (missed.size == 1) " was" else "s were"} typed since you last opened Stashio. The most recent was at ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(missed.last()))}. See all of them under Settings, Security.") },
+                          confirmButton = { androidx.compose.material3.TextButton(onClick = { session.intruders.markSeen(System.currentTimeMillis()); missed = emptyList() }) { androidx.compose.material3.Text("OK") } },
+                      )
                       when (route) {
                         Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
                         Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
@@ -94,6 +103,12 @@ class MainActivity : FragmentActivity() {
                                 session.settings, support.reason, bioOn, bioMsg,
                                 onBioChange = { want -> if (want) enableBiometrics({ bioOn = it }, { bioMsg = it }) else { session.disableBiometrics(); bioOn = false; bioMsg = null } },
                                 onLockNow = { session.lock() }, onBack = { route = Route.SETTINGS },
+                                extras = SecurityExtras(
+                                    inDecoy = session.inDecoy, hasDecoy = { session.hasDecoy() },
+                                    setDecoy = { session.setDecoy(it) }, removeDecoy = { session.removeDecoy() },
+                                    attempts = { session.intruders.list() },
+                                    clearAttempts = { session.intruders.clear() },
+                                ),
                             )
                         }
                       }

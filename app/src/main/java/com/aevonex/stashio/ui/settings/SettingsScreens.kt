@@ -41,6 +41,8 @@ import com.aevonex.stashio.lock.BiometricPolicy
 import com.aevonex.stashio.lock.LockPolicy
 import com.aevonex.stashio.lock.LockStore
 import com.aevonex.stashio.ui.theme.LocalPalette
+import com.aevonex.stashio.lock.PasswordRules
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun Header(title: String, onBack: () -> Unit) {
@@ -77,7 +79,7 @@ private fun HubRow(title: String, blurb: String, onClick: () -> Unit) {
 @Composable
 fun SecurityScreen(
     settings: LockStore, bioBlockedReason: String?, bioEnabled: Boolean, bioMessage: String?, onBioChange: (Boolean) -> Unit,
-    onLockNow: () -> Unit, onBack: () -> Unit,
+    onLockNow: () -> Unit, onBack: () -> Unit, extras: SecurityExtras? = null,
 ) {
     val p = LocalPalette.current
     var autoLock by remember { mutableStateOf(settings.autoLock) }
@@ -85,6 +87,7 @@ fun SecurityScreen(
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header("Security", onBack)
+        if (extras == null || !extras.inDecoy) {
         Section("Fingerprint or face")
         BiometricRow(bioBlockedReason, bioEnabled, onBioChange)
         Text(
@@ -92,6 +95,7 @@ fun SecurityScreen(
                 "after fingerprints change, and whenever you lock the vault from this screen."),
             color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
+        }
         Section("Lock when I leave the app")
         AutoLockOption.entries.forEach { o ->
             Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
@@ -110,7 +114,84 @@ fun SecurityScreen(
                 "This stops guessing on the phone itself; the real protection is a long password.",
             color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
+        if (extras != null && !extras.inDecoy) { DecoySection(extras); IntruderSection(extras) }
         HubRow("Lock now", "Close the vault and ask for the password", onLockNow)
+    }
+}
+
+/** What the Security screen needs beyond the basic lock settings. */
+class SecurityExtras(
+    val inDecoy: Boolean,
+    val hasDecoy: () -> Boolean,
+    val setDecoy: suspend (CharArray) -> String?,
+    val removeDecoy: () -> Unit,
+    val attempts: () -> List<Long>,
+    val clearAttempts: () -> Unit,
+)
+
+@Composable
+private fun DecoySection(x: SecurityExtras) {
+    val p = LocalPalette.current
+    var has by remember { mutableStateOf(x.hasDecoy()) }
+    var dialog by remember { mutableStateOf(false) }
+    Section("Decoy password")
+    Text(
+        "A second password that opens a different, separate vault instead of your real one. If you are ever forced to unlock the app, " +
+            "type it and show the decoy. Nothing in the app tells the two apart. Never use your real password for anything but the real vault.",
+        color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+    )
+    HubRow(if (has) "Change the decoy password" else "Set a decoy password", if (has) "The decoy vault already exists" else "Creates an empty decoy vault you can fill with harmless notes") { dialog = true }
+    if (has) HubRow("Remove the decoy vault", "Deletes the decoy password and everything in the decoy vault") { x.removeDecoy(); has = false }
+    if (dialog) DecoyDialog(x, onDone = { has = x.hasDecoy(); dialog = false }, onDismiss = { dialog = false })
+}
+
+@Composable
+private fun DecoyDialog(x: SecurityExtras, onDone: () -> Unit, onDismiss: () -> Unit) {
+    var pw by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Decoy password") },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(pw, { pw = it; problem = null }, label = { Text("Decoy password") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                androidx.compose.material3.OutlinedTextField(again, { again = it; problem = null }, label = { Text("Repeat it") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.padding(top = 8.dp))
+                com.aevonex.stashio.ui.lock.StrengthMeter(pw, Modifier.padding(top = 8.dp))
+                problem?.let { Text(it, color = LocalPalette.current.warn, modifier = Modifier.padding(top = 8.dp)) }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(enabled = !busy, onClick = {
+                val a = pw.toCharArray(); val b = again.toCharArray()
+                val issue = PasswordRules.check(a, b)
+                if (issue != null) { problem = issue.message; return@TextButton }
+                busy = true
+                scope.launch { val r = x.setDecoy(a); busy = false; if (r == null) onDone() else problem = r }
+            }) { Text(if (busy) "Working…" else "Save") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun IntruderSection(x: SecurityExtras) {
+    val p = LocalPalette.current
+    var list by remember { mutableStateOf(x.attempts()) }
+    Section("Wrong password log")
+    Text(
+        "Every wrong master password is noted here with its time. Only the time is kept: no photo, no location.",
+        color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+    )
+    if (list.isEmpty()) Text("No wrong passwords recorded.", color = p.ink, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+    else {
+        val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+        list.asReversed().take(10).forEach { t -> Text(fmt.format(java.util.Date(t)), color = p.ink, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
+        HubRow("Clear the log", "Removes all ${list.size} entries") { x.clearAttempts(); list = emptyList() }
     }
 }
 

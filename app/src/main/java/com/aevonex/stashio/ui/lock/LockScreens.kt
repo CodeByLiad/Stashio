@@ -152,6 +152,7 @@ fun SetupScreen(session: VaultSession) {
         )
         PasswordField("Master password", pw, { pw = it }, show, !busy, ImeAction.Next) {}
         PasswordField("Repeat the password", again, { again = it }, show, !busy, ImeAction.Done) { submit() }
+        StrengthMeter(pw)
         ShowToggle(show) { show = !show }
         Text("At least ${PasswordRules.MIN_LENGTH} characters. A few unrelated words in a row are easy to remember and hard to guess.", color = p.muted, fontSize = 14.sp)
         problem?.let { Text(it, color = p.warn, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }

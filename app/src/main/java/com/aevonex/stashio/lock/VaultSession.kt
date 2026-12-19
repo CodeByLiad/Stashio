@@ -57,6 +57,12 @@ sealed interface UnlockResult {
  */
 class VaultSession private constructor(context: Context) {
     private val storage = VaultStorage(context)
+    private val decoyStorage = VaultStorage(context, "decoy")
+    val intruders = IntruderLog(context)
+
+    /** True while the decoy vault is open. Screens use it to hide anything that would give the decoy away. */
+    @Volatile var inDecoy: Boolean = false
+        private set
     private val wrap = KeystoreKeyWrap("stashio.vault.biometric")
     private val bioFile = java.io.File(context.noBackupFilesDir, "vault.bio")
     private val clock: () -> Long = System::currentTimeMillis
@@ -94,9 +100,21 @@ class VaultSession private constructor(context: Context) {
                 val vault = withContext(Dispatchers.Default) { storage.unlock(password) }
                 tracker.recordSuccess()
                 settings.lastPasswordAt = clock()
+                inDecoy = false
                 _state.value = SessionState.Unlocked(vault)
                 UnlockResult.Success
             } catch (_: WrongPasswordException) {
+                // The decoy password opens a second, separate vault that looks like an ordinary one.
+                if (decoyStorage.exists()) {
+                    val dv = withContext(Dispatchers.Default) { runCatching { decoyStorage.unlock(password) }.getOrNull() }
+                    if (dv != null) {
+                        tracker.recordSuccess()
+                        inDecoy = true
+                        _state.value = SessionState.Unlocked(dv)
+                        return@withLock UnlockResult.Success
+                    }
+                }
+                intruders.record(clock())
                 when (val r = tracker.recordFailure()) {
                     FailureResult.Wipe -> {
                         eraseEverything()
@@ -110,6 +128,33 @@ class VaultSession private constructor(context: Context) {
         } finally {
             password.wipe()
         }
+    }
+
+    fun hasDecoy(): Boolean = decoyStorage.exists()
+
+    /**
+     * Sets (or replaces) the decoy password. Returns null on success, otherwise a message for the user.
+     * Only from the real vault, and the decoy password must not be the master password.
+     */
+    suspend fun setDecoy(password: CharArray): String? = gate.withLock {
+        try {
+            if (inDecoy || _state.value !is SessionState.Unlocked) return@withLock "Open your real vault first."
+            val clash = withContext(Dispatchers.Default) { runCatching { storage.unlock(password.copyOf()).close() }.isSuccess }
+            if (clash) return@withLock "That is your master password. Choose a different one."
+            withContext(Dispatchers.Default) {
+                decoyStorage.deleteEverything()
+                decoyStorage.create(password, Argon2Calibrator.forUnlock()).close()
+            }
+            null
+        } catch (_: Exception) {
+            "Could not set up the decoy vault."
+        } finally {
+            password.wipe()
+        }
+    }
+
+    fun removeDecoy() {
+        if (!inDecoy) decoyStorage.deleteEverything()
     }
 
     private fun triesBeforeWipe(): Int? {
@@ -134,7 +179,7 @@ class VaultSession private constructor(context: Context) {
      * the biometric prompt must authorise. Null if the vault is not open or the phone refused the key.
      */
     fun beginEnableBiometrics(): Cipher? {
-        if (_state.value !is SessionState.Unlocked) return null
+        if (_state.value !is SessionState.Unlocked || inDecoy) return null
         return try {
             wrap.createKey()
             wrap.encryptCipher()
@@ -207,6 +252,7 @@ class VaultSession private constructor(context: Context) {
         if (s is SessionState.Unlocked) {
             flushDraft?.let { flush -> runCatching { kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(3_000) { flush() } } } }
             _state.value = SessionState.Locked
+            inDecoy = false
             s.vault.close()
         }
     }
@@ -214,6 +260,9 @@ class VaultSession private constructor(context: Context) {
     private fun eraseEverything() {
         (_state.value as? SessionState.Unlocked)?.vault?.close()
         storage.deleteEverything()
+        decoyStorage.deleteEverything()
+        intruders.clear()
+        inDecoy = false
         disableBiometrics()
         tracker.reset()
         _state.value = SessionState.NeedsSetup
