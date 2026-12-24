@@ -41,6 +41,7 @@ import com.aevonex.stashio.lock.BiometricPolicy
 import com.aevonex.stashio.lock.LockPolicy
 import com.aevonex.stashio.lock.LockStore
 import com.aevonex.stashio.ui.theme.LocalPalette
+import androidx.activity.compose.BackHandler
 import com.aevonex.stashio.lock.PasswordRules
 import kotlinx.coroutines.launch
 
@@ -59,14 +60,18 @@ fun SettingsHub(
     onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit,
 ) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+    Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header("Settings", onBack)
+        Section("Look")
         HubRow("Appearance", "Style, colour theme, light or dark", onAppearance)
-        HubRow("Security", "Auto-lock, wrong password limits, lock now", onSecurity)
-        if (onBackup != null) HubRow("Backup", "Save and restore an encrypted copy, health of your backups", onBackup)
-        HubRow("Privacy", "Clipboard, disguised icon, rooted-phone warning", onPrivacy)
+        Section("Protection")
+        HubRow("Security", "Unlocking, wrong passwords, decoy password", onSecurity)
+        HubRow("Privacy", "Clipboard, disguised icon, screenshots", onPrivacy)
+        Section("Your notes")
+        if (onBackup != null) HubRow("Backup and import", "Save, restore and test backups; bring notes in", onBackup)
         HubRow("Archive", "Notes you put away without deleting", onArchive)
         HubRow("Trash", "Deleted notes stay for 30 days", onTrash)
+        Section("Stashio")
         HubRow("About and donate", "Version, privacy promise, ways to support", onAbout)
     }
 }
@@ -90,39 +95,62 @@ fun SecurityScreen(
     val p = LocalPalette.current
     var autoLock by remember { mutableStateOf(settings.autoLock) }
     var wipeAfter by remember { mutableStateOf(settings.wipeAfter) }
+    var page by remember { mutableStateOf<SecurityPage?>(null) }
+    BackHandler(enabled = page != null) { page = null }
+    val full = extras != null && !extras.inDecoy
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
-        Header("Security", onBack)
-        if (extras == null || !extras.inDecoy) {
-        Section("Fingerprint or face")
-        BiometricRow(bioBlockedReason, bioEnabled, onBioChange)
-        Text(
-            bioMessage ?: ("Opens the vault without typing the password. The password is still asked every ${BiometricPolicy.MAX_DAYS} days, " +
-                "after fingerprints change, and whenever you lock the vault from this screen."),
-            color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        )
+        Header(page?.title ?: "Security", onBack = { if (page != null) page = null else onBack() })
+        when (page) {
+            null -> {
+                SecurityPage.entries.filter { full || it == SecurityPage.UNLOCK || it == SecurityPage.WRONG }.forEach { pg ->
+                    HubRow(pg.title, pg.blurb) { page = pg }
+                }
+                HubRow("Lock now", "Close the vault and ask for the password", onLockNow)
+            }
+            SecurityPage.UNLOCK -> {
+                if (full) {
+                    Section("Fingerprint or face")
+                    BiometricRow(bioBlockedReason, bioEnabled, onBioChange)
+                    Text(
+                        bioMessage ?: ("Opens the vault without typing the password. The password is still asked every ${BiometricPolicy.MAX_DAYS} days, " +
+                            "after fingerprints change, and whenever you lock the vault from this screen."),
+                        color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    )
+                }
+                Section("Lock when I leave the app")
+                AutoLockOption.entries.forEach { o ->
+                    Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
+                }
+            }
+            SecurityPage.WRONG -> {
+                Text(
+                    "Wrong passwords slow down: four wrong tries are free, then you wait 30 seconds, and longer each time after that. " +
+                        "This stops guessing on the phone itself; the real protection is a long password.",
+                    color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                )
+                Section("Erase after wrong passwords")
+                Text(
+                    "Off by default. If on, the vault, its notes and its files are deleted for good after this many wrong passwords in a row. " +
+                        "Only turn it on if you keep a backup.",
+                    color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+                LockPolicy.WIPE_CHOICES.forEach { n ->
+                    Choice(if (n == 0) "Never erase" else "After $n wrong passwords", wipeAfter == n) { wipeAfter = n; settings.wipeAfter = n }
+                }
+            }
+            SecurityPage.DECOY -> if (extras != null) DecoySection(extras)
+            SecurityPage.LOG -> if (extras != null) IntruderSection(extras)
         }
-        Section("Lock when I leave the app")
-        AutoLockOption.entries.forEach { o ->
-            Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
-        }
-        Section("Erase after wrong passwords")
-        Text(
-            "Off by default. If on, the vault, its notes and its files are deleted for good after this many wrong passwords in a row. " +
-                "Only turn it on if you keep a backup.",
-            color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        )
-        LockPolicy.WIPE_CHOICES.forEach { n ->
-            Choice(if (n == 0) "Never erase" else "After $n wrong passwords", wipeAfter == n) { wipeAfter = n; settings.wipeAfter = n }
-        }
-        Text(
-            "Wrong passwords also slow down: after the 4th you wait 30 seconds, then longer each time. " +
-                "This stops guessing on the phone itself; the real protection is a long password.",
-            color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        )
-        if (extras != null && !extras.inDecoy) { DecoySection(extras); IntruderSection(extras) }
-        HubRow("Lock now", "Close the vault and ask for the password", onLockNow)
     }
+}
+
+/** The sub-pages of Security. The decoy and the log are left out inside the decoy vault. */
+private enum class SecurityPage(val title: String, val blurb: String) {
+    UNLOCK("Unlocking", "Fingerprint or face, and when the vault locks itself"),
+    WRONG("Wrong passwords", "Waiting time, and erasing after too many tries"),
+    DECOY("Decoy password", "A second password that opens an empty vault"),
+    LOG("Wrong password log", "When someone typed a wrong password"),
 }
 
 /** What the Security screen needs beyond the basic lock settings. */

@@ -76,6 +76,10 @@ class LockPolicyTest {
         assertTrue(!AutoLock.mustLock(AutoLockOption.MINUTE_1, 0, 59_999))
         assertTrue(AutoLock.mustLock(AutoLockOption.MINUTE_1, 0, 60_000))
         assertTrue(AutoLock.mustLock(AutoLockOption.IMMEDIATELY, 5, 5))
+        // A trip the app started itself (file picker) is given five minutes even with "as soon as you leave".
+        assertTrue(!AutoLock.mustLock(AutoLockOption.IMMEDIATELY, 0, 60_000, external = true))
+        assertTrue(AutoLock.mustLock(AutoLockOption.IMMEDIATELY, 0, AutoLock.EXTERNAL_GRACE_MS, external = true))
+        assertTrue(!AutoLock.mustLock(AutoLockOption.MINUTE_1, 0, 120_000, external = true))
     }
 
     @Test fun autoLockDecodeFallsBack() {

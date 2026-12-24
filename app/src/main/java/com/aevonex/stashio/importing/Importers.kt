@@ -49,6 +49,15 @@ object KeepParser {
 
 data class ImportResult(val notes: Int, val skipped: Int)
 
+/** If the first non-blank line is `# Title`, returns that title and the text after it; otherwise [fallback] and all the text. */
+fun splitMarkdownTitle(text: String, fallback: String): Pair<String, String> {
+    val lines = text.replace("\r\n", "\n").lines()
+    val i = lines.indexOfFirst { it.isNotBlank() }
+    if (i < 0) return fallback to ""
+    val m = Regex("^#\\s+(.+?)\\s*#*\\s*$").matchEntire(lines[i].trim()) ?: return fallback to text
+    return m.groupValues[1] to lines.drop(i + 1).joinToString("\n").trimStart('\n')
+}
+
 /** Brings notes in from plain text files, Markdown files, Keep JSON files and a Google Takeout zip. */
 class Importers(private val repo: NoteRepository) {
 
@@ -62,6 +71,12 @@ class Importers(private val repo: NoteRepository) {
     suspend fun importText(name: String, text: String) {
         val title = name.substringBeforeLast('.').take(120)
         repo.create(NoteType.TEXT, title = title, body = body(text))
+    }
+
+    /** A Markdown file keeps its formatting. A first line `# Title` becomes the note title, otherwise the file name does. */
+    suspend fun importMarkdown(name: String, text: String) {
+        val (title, rest) = splitMarkdownTitle(text, fallback = name.substringBeforeLast('.'))
+        repo.create(NoteType.TEXT, title = title.take(120), body = RichDoc.fromMarkdown(rest).toMarkdown())
     }
 
     private suspend fun importKeep(k: KeepNote, attachment: (String) -> InputStream?) {
@@ -95,7 +110,11 @@ class Importers(private val repo: NoteRepository) {
                 val k = KeepParser.parse(open().use { String(it.readBytes(), Charsets.UTF_8) })
                 if (k == null) ImportResult(0, 1) else { importKeep(k) { null }; ImportResult(1, 0) }
             }
-            lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".markdown") -> {
+            lower.endsWith(".md") || lower.endsWith(".markdown") -> {
+                importMarkdown(name, open().use { String(it.readBytes(), Charsets.UTF_8) })
+                ImportResult(1, 0)
+            }
+            lower.endsWith(".txt") -> {
                 importText(name, open().use { String(it.readBytes(), Charsets.UTF_8) })
                 ImportResult(1, 0)
             }

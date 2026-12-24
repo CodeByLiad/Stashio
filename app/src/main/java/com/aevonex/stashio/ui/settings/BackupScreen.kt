@@ -3,7 +3,10 @@ package com.aevonex.stashio.ui.settings
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -51,6 +54,15 @@ private enum class Kind { BACKUP, RESTORE, VERIFY }
 private enum class Where(val label: String) { FILE("a file"), DAV("WebDAV"), DRIVE("Google Drive") }
 
 private class Op(val kind: Kind, val where: Where, var uri: Uri? = null)
+
+/** The sub-pages of Backup and import, so no single screen is a long scroll. */
+private enum class BackupPage(val title: String, val blurb: String) {
+    SAVE("Back up now", "To a file, Google Drive or WebDAV"),
+    RESTORE("Restore", "Bring notes back from a backup"),
+    TEST("Test a backup", "Prove a backup opens before you need it"),
+    IMPORT("Import notes", "From Google Keep, text or Markdown files"),
+    TOOLS("Accounts and recovery sheet", "Google sign-out, your WebDAV server, a paper copy of the steps"),
+}
 
 /** What the health line says, and whether it deserves attention. */
 internal data class Health(val text: String, val ok: Boolean)
@@ -203,20 +215,30 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
     val health = backupHealth(System.currentTimeMillis(), prefs.lastBackupAt, lastChange, notes)
     val dateFmt = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
 
+    var page by remember { mutableStateOf<BackupPage?>(null) }
+    BackHandler(enabled = page != null) { page = null }
+
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
-        Header("Backup and import", onBack)
-        Text(
-            health.text, color = if (health.ok) p.ink else p.warn, fontSize = 16.sp, fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        )
-        if (prefs.lastBackupAt != 0L) {
-            val v = if (prefs.lastVerifiedAt != 0L) " Last test: ${dateFmt.format(Date(prefs.lastVerifiedAt))}." else " It has not been test-restored."
-            Text("Saved ${dateFmt.format(Date(prefs.lastBackupAt))} to ${prefs.lastBackupWhere}.$v", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp))
+        Header(page?.title ?: "Backup and import", onBack = { if (page != null) page = null else onBack() })
+        if (page == null) {
+            Text(
+                health.text, color = if (health.ok) p.ink else p.warn, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            if (prefs.lastBackupAt != 0L) {
+                val v = if (prefs.lastVerifiedAt != 0L) " Last test: ${dateFmt.format(Date(prefs.lastVerifiedAt))}." else " It has not been test-restored."
+                Text("Saved ${dateFmt.format(Date(prefs.lastBackupAt))} to ${prefs.lastBackupWhere}.$v", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            }
         }
         if (busy) Text("Working… this takes a few seconds.", color = p.ink, modifier = Modifier.padding(20.dp))
         message?.let { Text(it, color = p.ink, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) }
 
-        Section("Back up now")
+        if (page == null) {
+            Spacer(Modifier.height(8.dp))
+            BackupPage.entries.forEach { pg -> HubRow(pg.title, pg.blurb) { page = pg } }
+        }
+
+        if (page == BackupPage.SAVE) {
         Text(
             "A backup is one file, locked with a separate backup password. Only you can open it, even if the place that holds it is hacked. " +
                 "Backups only happen when you tap here.",
@@ -225,27 +247,32 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
         HubRow("Save to a file", "Pick a folder, an SD card or any app that stores files") { if (!busy) start(Kind.BACKUP, Where.FILE) }
         HubRow("Save to Google Drive", if (drive.isConfigured) "Hidden app folder in your Drive; only this app can see it" else "Not in this build (needs a Google client id)") { if (!busy) start(Kind.BACKUP, Where.DRIVE) }
         HubRow("Save to WebDAV", "Nextcloud, ownCloud or any WebDAV server") { if (!busy) start(Kind.BACKUP, Where.DAV) }
+        }
 
-        Section("Restore")
+        if (page == BackupPage.RESTORE) {
         Text("Adds notes that are missing and updates older ones. It never deletes anything.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         HubRow("Restore from a file", "Choose a Stashio backup file") { if (!busy) start(Kind.RESTORE, Where.FILE) }
         HubRow("Restore from Google Drive", "Fetches the backup from your Drive app folder") { if (!busy) start(Kind.RESTORE, Where.DRIVE) }
         HubRow("Restore from WebDAV", "Fetches the backup stored on your server") { if (!busy) start(Kind.RESTORE, Where.DAV) }
+        }
 
-        Section("Test a backup")
+        if (page == BackupPage.TEST) {
         Text("Opens the whole file with your password and throws the result away, to prove it works before you need it.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         HubRow("Test a file", "Checks the password and every byte") { if (!busy) start(Kind.VERIFY, Where.FILE) }
         HubRow("Test the Google Drive copy", "Same check on the copy in Drive") { if (!busy) start(Kind.VERIFY, Where.DRIVE) }
         HubRow("Test the WebDAV copy", "Same check on the server's copy") { if (!busy) start(Kind.VERIFY, Where.DAV) }
+        }
 
-        Section("Import")
+        if (page == BackupPage.IMPORT) {
         Text("Bring notes in from Google Keep (the .zip from Google Takeout, or its .json files) or from plain .txt and .md files. Nothing is deleted or changed in the source.", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        HubRow("Import notes", "Choose Keep export, text or Markdown files") { if (!busy) importFiles.launch(arrayOf("*/*")) }
+        HubRow("Choose files", "Keep export, text or Markdown files") { if (!busy) importFiles.launch(arrayOf("*/*")) }
+        }
 
-        Section("More")
+        if (page == BackupPage.TOOLS) {
         HubRow("Sign out of Google", "Forgets the Google sign-in kept in this vault") { drive.signOut(); message = "Signed out of Google." }
         HubRow("WebDAV settings", "Address, user name and password of your server") { davDialog = true }
         HubRow("Print a recovery sheet", "How to get your notes back, to keep on paper") { printRecoverySheet(context) }
+        }
     }
 
     if (askPassword) {

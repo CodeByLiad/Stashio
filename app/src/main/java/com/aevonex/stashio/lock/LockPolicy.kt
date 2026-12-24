@@ -113,8 +113,16 @@ object PasswordRules {
 
 /** Decides if coming back to the app needs the password again. [leftAt] and [now] are monotonic times. */
 object AutoLock {
-    fun mustLock(option: AutoLockOption, leftAt: Long?, now: Long): Boolean {
+    /**
+     * When the app itself opened a system screen (file picker, camera permission, browser sign-in) the trip gets at
+     * least [EXTERNAL_GRACE_MS] before the vault locks, so "lock as soon as you leave" does not wipe out a backup
+     * or an attachment the user is in the middle of choosing. Leaving by any other route locks as the option says.
+     */
+    fun mustLock(option: AutoLockOption, leftAt: Long?, now: Long, external: Boolean = false): Boolean {
         if (leftAt == null) return false
-        return now - leftAt >= option.millis
+        val limit = if (external) maxOf(option.millis, EXTERNAL_GRACE_MS) else option.millis
+        return now - leftAt >= limit
     }
+
+    const val EXTERNAL_GRACE_MS = 5 * 60_000L
 }

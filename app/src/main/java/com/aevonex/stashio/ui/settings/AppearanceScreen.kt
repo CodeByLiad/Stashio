@@ -90,7 +90,7 @@ fun AppearanceScreen(appearance: Appearance, onChange: ((Appearance) -> Appearan
             }
 
             SectionTitle("Note colours", Modifier.padding(top = 12.dp))
-            Text("On the notes list, tap a note to give it its own background colour. There are nine, and they adapt to dark mode.", color = p.muted, fontSize = 13.sp)
+            Text("Press and hold a note on the list, or use Colour inside the note, to give it its own background. There are nine, and they adapt to dark mode.", color = p.muted, fontSize = 13.sp)
         }
     }
 }

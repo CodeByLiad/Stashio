@@ -198,12 +198,28 @@ class MainActivity : FragmentActivity() {
         // Rotation also stops the activity; that is not leaving the app.
         if (isChangingConfigurations) return
         leftAt = SystemClock.elapsedRealtime()
-        if (session.settings.autoLock == AutoLockOption.IMMEDIATELY) session.lock()
+        if (session.settings.autoLock == AutoLockOption.IMMEDIATELY && !openedExternalScreen) session.lock()
     }
 
     override fun onStart() {
         super.onStart()
-        if (AutoLock.mustLock(session.settings.autoLock, leftAt, SystemClock.elapsedRealtime())) session.lock()
+        if (AutoLock.mustLock(session.settings.autoLock, leftAt, SystemClock.elapsedRealtime(), openedExternalScreen)) session.lock()
         leftAt = null
+        openedExternalScreen = false
+    }
+
+    /** True while a system screen that this app started (file picker, sign-in page) is in front. See [AutoLock]. */
+    private var openedExternalScreen = false
+
+    @Deprecated("Marks the trip as the app's own so auto-lock gives it a grace period")
+    override fun startActivityForResult(intent: android.content.Intent, requestCode: Int) {
+        openedExternalScreen = true
+        @Suppress("DEPRECATION") super.startActivityForResult(intent, requestCode)
+    }
+
+    @Deprecated("Marks the trip as the app's own so auto-lock gives it a grace period")
+    override fun startActivityForResult(intent: android.content.Intent, requestCode: Int, options: android.os.Bundle?) {
+        openedExternalScreen = true
+        @Suppress("DEPRECATION") super.startActivityForResult(intent, requestCode, options)
     }
 }
