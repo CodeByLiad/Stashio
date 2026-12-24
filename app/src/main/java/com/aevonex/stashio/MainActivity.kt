@@ -82,6 +82,7 @@ class MainActivity : FragmentActivity() {
         if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         session = VaultSession.get(this)
+        runCatching { com.aevonex.stashio.reminders.Reminders(this).rescheduleAll() }
         if (savedInstanceState == null) captureShare(intent)
         val store = AppearanceStore(this)
         setContent {

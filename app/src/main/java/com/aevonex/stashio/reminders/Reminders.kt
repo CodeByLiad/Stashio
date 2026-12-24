@@ -85,7 +85,7 @@ class Reminders(private val context: Context) {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> Reminders(context).rescheduleAll()
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Reminders(context).rescheduleAll()
             Reminders.ACTION_FIRE -> {
                 Reminders.ensureChannel(context)
                 val open = PendingIntent.getActivity(
@@ -100,9 +100,10 @@ class ReminderReceiver : BroadcastReceiver() {
                     .setContentIntent(open)
                     .setAutoCancel(true)
                     .build()
-                runCatching {
-                    context.getSystemService(NotificationManager::class.java)
-                        .notify(intent.data?.schemeSpecificPart.hashCode(), n)
+                try {
+                    context.getSystemService(NotificationManager::class.java).notify(intent.data?.schemeSpecificPart.hashCode(), n)
+                } catch (e: Exception) {
+                    android.util.Log.w("Reminders", "could not show the reminder: " + e.javaClass.simpleName)
                 }
             }
         }
