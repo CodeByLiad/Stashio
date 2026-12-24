@@ -14,8 +14,8 @@ android {
         applicationId = "com.aevonex.stashio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Google Drive backups need an OAuth client id of type "Android" made in Google Cloud (see docs/DRIVE.md).
         // Pass it with -Pstashio.googleClientId=... or in gradle.properties. Empty leaves the Drive option switched off.
