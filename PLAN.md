@@ -185,3 +185,22 @@ Drive must be settled at milestone 8 and re-verified at milestone 11.
   publishing to the FOSS stores.
 - Before going public: secrets scan, license headers, README, SECURITY.md
   (how to report vulnerabilities), CONTRIBUTING.md, donation addresses verified.
+
+## 9. Status (end of the build phase)
+
+Built and working on an emulator: notes (rich text, checklists, photos and documents, colours, categories, search,
+archive, trash), the four secret types, locked notes, master password with biometrics, auto-lock, escalating delay,
+optional wipe, decoy vault, wrong-password log, password-strength meter, encrypted backup to a file, WebDAV and
+Google Drive with a separate backup password, test-restore, recovery sheet, backup health, privacy settings
+(clipboard timer, disguised icon, root warning), five interface styles with six colour themes and dark mode,
+share-into-Stashio, import (Google Keep Takeout, text, Markdown), version history, reminders (generic
+notification), document scanner, donation screen with QR codes, store metadata and documents.
+
+Not done or not verified:
+
+* BIP-39 word checker for seed phrases (the milestone 6 idea) is not built.
+* Google Drive and WebDAV network paths have not been run against real services.
+* Argon2 timing has only been measured on an emulator; the release build has been smoke-tested there only.
+* No independent security review. No translations. No accessibility audit beyond Compose defaults.
+* Reminders are not part of a backup (by design) and are removed if a restore deletes their note.
+* Donation addresses and Patreon link are empty until the owner fills `donate.xml`.

@@ -12,7 +12,7 @@ fix is yours if you want it.
   key-encryption key. That key wraps a random 256-bit data key with AES-256-GCM. Sub-keys for the
   database and for files are derived from the data key with HKDF using fixed labels.
 * **At rest.** Notes live in a SQLCipher database. Attachments are encrypted in chunks (AES-256-GCM,
-  authenticated per chunk with position binding so chunks cannot be reordered or truncated).
+  each chunk has its own counter and the last chunk is flagged, so chunks cannot be reordered or cut short).
 * **Unlock.** Wrong passwords are delayed, with growing waits; an optional wipe after N failures is off
   by default. Biometric unlock stores a key in the Android Keystore that requires authentication.
 * **Decoy vault.** A second password opens a separate vault with its own keys. It is not hidden from
@@ -31,4 +31,4 @@ fix is yours if you want it.
 * A rooted or compromised phone, or malware with accessibility rights, can read what you can read.
 * Reminders keep a hash of the note id and a time outside the vault (see PRIVACY.md).
 * The disguised icon and decoy vault stop casual inspection, not a forensic analyst.
-* Blur on Android 11 and below falls back to hiding the text; real blur needs Android 12+.
+* Real blur needs Android 12+. On older versions hidden secrets are shown as scrambled letters of the same length, never the real text.
