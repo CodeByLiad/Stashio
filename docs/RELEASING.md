@@ -35,3 +35,9 @@ CurrentVersionCode: 1
 
 Before making the repository public: scan history for secrets, fill `donate.xml` with real addresses
 (copy them from the source, check them twice), and re-check the Stashio name for trademark conflicts.
+
+## Bundled data
+
+`app/src/main/assets/bip39_english.txt` is the official BIP-39 English wordlist (2048 words, from
+github.com/bitcoin/bips, public domain/MIT). The app refuses to use it unless its SHA-256 equals the
+value pinned in `Bip39.kt`. `.gitattributes` keeps it from being rewritten to CRLF.

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.aevonex.stashio.data.Bip39
 import com.aevonex.stashio.data.KeyFields
 import com.aevonex.stashio.data.NoteType
 import com.aevonex.stashio.data.PhraseFields
@@ -180,7 +181,7 @@ private fun EditBlock(type: NoteType, raw: String, ink: Color, revealed: Boolean
                 },
             )
             val info = when (type) {
-                NoteType.WALLET_PASSPHRASE -> PhraseFields.words(raw).size.let { n -> if (n == 0) null else "$n word${if (n == 1) "" else "s"}" + (PhraseFields.lengthHint(n)?.let { ". $it" } ?: "") }
+                NoteType.WALLET_PASSPHRASE -> phraseStatus(raw, revealed, LocalContext.current)
                 NoteType.RECOVERY_CODES -> RecoveryCodes.parse(raw).size.let { n -> if (n == 0) null else "$n code${if (n == 1) "" else "s"}" }
                 else -> null
             }
@@ -194,6 +195,33 @@ private fun EditBlock(type: NoteType, raw: String, ink: Color, revealed: Boolean
             )
         }
         EyeButton(revealed, ink, onToggle)
+    }
+}
+
+/**
+ * The line under the phrase box: word count plus a BIP-39 check. It is only a hint (some wallets use other word
+ * schemes). While the words are hidden it never repeats a word or a suggestion, since the box itself is masked.
+ */
+private fun phraseStatus(raw: String, revealed: Boolean, context: android.content.Context): String? {
+    val words = PhraseFields.words(raw)
+    val n = words.size
+    if (n == 0) return null
+    val count = "$n word${if (n == 1) "" else "s"}"
+    val bip = Bip39.get(context) ?: return count + (PhraseFields.lengthHint(n)?.let { ". $it" } ?: "")
+    // The last word is probably still being typed unless the text ends in a space or the count is already a usual one.
+    val typing = !raw.last().isWhitespace() && n !in PhraseFields.usualLengths
+    val toCheck = if (typing) words.dropLast(1) else words
+    return when (val r = bip.check(toCheck)) {
+        is Bip39.Result.UnknownWords -> {
+            val first = r.unknown.first()
+            val more = if (r.unknown.size > 1) " and ${r.unknown.size - 1} more" else ""
+            val detail = if (revealed) "\"${first.word}\"" else ""
+            val tip = if (revealed && first.suggestion != null) " Did you mean \"${first.suggestion}\"?" else ""
+            "$count. Word ${first.position}${if (detail.isEmpty()) "" else " $detail"}$more is not on the BIP-39 list.$tip"
+        }
+        Bip39.Result.BadChecksum -> "$count. Every word is on the BIP-39 list, but the checksum does not match: a word may be wrong or out of order. Some wallets use other formats, so this is only a hint."
+        Bip39.Result.Valid -> "$count. Valid BIP-39 phrase: every word and the checksum match."
+        is Bip39.Result.BadLength -> count + (PhraseFields.lengthHint(n)?.let { ". $it" } ?: "")
     }
 }
 

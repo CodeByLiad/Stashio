@@ -4,7 +4,7 @@ Stashio is a notebook that can also keep your secrets. Everything is encrypted o
 Text with rich formatting, checklists, many photos and documents per note, colours, pinning, categories, search, archive and a trash that empties after 30 days. Scan a page with the camera and attach it. Share text, links and pictures into Stashio from any app. Import from Google Keep (Takeout) and plain text or Markdown files. Earlier versions of a note are kept so you can go back.
 
 <b>Made for secrets</b>
-Special note types for a wallet seed phrase, a wallet private key, recovery codes and locked notes with their own password. Seed phrases and keys are blurred and shown with one eye button. Copied secrets are wiped from the clipboard after a time you choose. Screenshots and the recent-apps preview are blocked.
+Special note types for a wallet seed phrase, a wallet private key, recovery codes and locked notes with their own password. Seed phrases and keys are blurred and shown with one eye button, and a seed phrase is checked against the BIP-39 wordlist and checksum on the phone to catch typing mistakes. Copied secrets are wiped from the clipboard after a time you choose. Screenshots and the recent-apps preview are blocked.
 
 <b>Locks that fit a real threat</b>
 Master password, optional fingerprint or face unlock, auto-lock, growing delays after wrong passwords, optional wipe after a number of failures, a decoy password that opens a separate empty vault, a log of wrong passwords tried, a warning on rooted phones and an optional disguised launcher icon.

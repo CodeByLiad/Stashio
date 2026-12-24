@@ -194,11 +194,10 @@ optional wipe, decoy vault, wrong-password log, password-strength meter, encrypt
 Google Drive with a separate backup password, test-restore, recovery sheet, backup health, privacy settings
 (clipboard timer, disguised icon, root warning), five interface styles with six colour themes and dark mode,
 share-into-Stashio, import (Google Keep Takeout, text, Markdown), version history, reminders (generic
-notification), document scanner, donation screen with QR codes, store metadata and documents.
+notification), document scanner, donation screen with QR codes, a BIP-39 word and checksum check on seed phrases, store metadata and documents.
 
 Not done or not verified:
 
-* BIP-39 word checker for seed phrases (the milestone 6 idea) is not built.
 * Google Drive and WebDAV network paths have not been run against real services.
 * Argon2 timing has only been measured on an emulator; the release build has been smoke-tested there only.
 * No independent security review. No translations. No accessibility audit beyond Compose defaults.
