@@ -4,6 +4,7 @@ package com.aevonex.stashio.ui.settings
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,6 +89,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val eth = stringResource(R.string.donate_eth_address)
     val otherLabel = stringResource(R.string.donate_other_label)
     val other = stringResource(R.string.donate_other_address)
+    var showing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<String, String>?>(null) }
     val anyDonation = patreon.isNotBlank() || btc.isNotBlank() || eth.isNotBlank() || other.isNotBlank()
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
@@ -107,8 +109,42 @@ fun AboutScreen(onBack: () -> Unit) {
         if (patreon.isNotBlank()) HubRow("Patreon", patreon) {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(patreon)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        if (btc.isNotBlank()) HubRow("Bitcoin", "$btc\nTap to copy") { SecureClipboard.copy(context, btc) }
-        if (eth.isNotBlank()) HubRow("Ethereum", "$eth\nTap to copy") { SecureClipboard.copy(context, eth) }
-        if (other.isNotBlank()) HubRow(otherLabel.ifBlank { "Other" }, "$other\nTap to copy") { SecureClipboard.copy(context, other) }
+        if (btc.isNotBlank()) HubRow("Bitcoin", "$btc\nTap for the code and to copy") { showing = "Bitcoin" to btc }
+        if (eth.isNotBlank()) HubRow("Ethereum", "$eth\nTap for the code and to copy") { showing = "Ethereum" to eth }
+        if (other.isNotBlank()) HubRow(otherLabel.ifBlank { "Other" }, "$other\nTap for the code and to copy") { showing = otherLabel.ifBlank { "Other" } to other }
+        showing?.let { (t, a) -> AddressDialog(t, a) { showing = null } }
     }
 }
+
+/** A donation address as a QR code (drawn black on white so any scanner reads it) with the text and a copy button. */
+@androidx.compose.runtime.Composable
+internal fun AddressDialog(title: String, address: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val code = androidx.compose.runtime.remember(address) { runCatching { com.aevonex.stashio.qr.QrCode.encode(address) }.getOrNull() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text(title) },
+        text = {
+            androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                if (code != null) androidx.compose.foundation.Canvas(
+                    androidx.compose.ui.Modifier.size(220.dp).background(androidx.compose.ui.graphics.Color.White),
+                ) {
+                    val quiet = 2
+                    val cells = code.size + quiet * 2
+                    val cell = size.width / cells
+                    for (y in 0 until code.size) for (x in 0 until code.size) {
+                        if (code[x, y]) drawRect(
+                            androidx.compose.ui.graphics.Color.Black,
+                            androidx.compose.ui.geometry.Offset((x + quiet) * cell, (y + quiet) * cell),
+                            androidx.compose.ui.geometry.Size(cell + 0.5f, cell + 0.5f),
+                        )
+                    }
+                }
+                androidx.compose.material3.Text(address, modifier = androidx.compose.ui.Modifier.padding(top = 12.dp), fontSize = 13.sp)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { SecureClipboard.copy(context, address) }) { androidx.compose.material3.Text("Copy") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text("Close") } },
+    )
+}
+
