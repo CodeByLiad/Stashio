@@ -1,0 +1,16 @@
+Stashio is a notebook that can also keep your secrets. Everything is encrypted on your phone with a master password only you know. There is no account, no server, no ads and no tracking.
+
+<b>Notes like Google Keep</b>
+Text with rich formatting, checklists, many photos and documents per note, colours, pinning, categories, search, archive and a trash that empties after 30 days. Scan a page with the camera and attach it. Share text, links and pictures into Stashio from any app. Import from Google Keep (Takeout) and plain text or Markdown files. Earlier versions of a note are kept so you can go back.
+
+<b>Made for secrets</b>
+Special note types for a wallet seed phrase, a wallet private key, recovery codes and locked notes with their own password. Seed phrases and keys are blurred and shown with one eye button. Copied secrets are wiped from the clipboard after a time you choose. Screenshots and the recent-apps preview are blocked.
+
+<b>Locks that fit a real threat</b>
+Master password, optional fingerprint or face unlock, auto-lock, growing delays after wrong passwords, optional wipe after a number of failures, a decoy password that opens a separate empty vault, a log of wrong passwords tried, a warning on rooted phones and an optional disguised launcher icon.
+
+<b>Backups you control</b>
+Back up by hand to a file, your own WebDAV or Nextcloud server, or your own Google Drive (hidden app folder). The backup is encrypted on the phone with a separate backup password, so a stolen Google account or server reveals nothing. Test a backup without touching your notes, print a recovery sheet, and see at a glance how fresh your backup is.
+
+<b>Free and open source</b>
+Licensed GPL-3.0-or-later. Optional donations through Patreon or crypto; nothing is locked behind them.
