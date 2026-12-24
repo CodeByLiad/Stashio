@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -71,17 +77,32 @@ fun EyeButton(revealed: Boolean, tint: Color, onToggle: () -> Unit, modifier: Mo
 fun maskLike(s: String): String = s.map { c -> if (c.isWhitespace()) c else 'a' + ((c.code * 7 + 3) % 26) }.joinToString("")
 
 @Composable
-fun SecretText(text: String, revealed: Boolean, style: TextStyle, color: Color, modifier: Modifier = Modifier, struck: Boolean = false) {
+fun SecretText(
+    text: String, revealed: Boolean, style: TextStyle, color: Color, modifier: Modifier = Modifier, struck: Boolean = false,
+    singleLine: Boolean = false, onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {},
+) {
     val decoration = if (struck) TextDecoration.LineThrough else null
+    val lines = if (singleLine) 1 else Int.MAX_VALUE
     if (revealed) {
-        Text(text, style = style, color = color, textDecoration = decoration, modifier = modifier)
+        Text(text, style = style, color = color, textDecoration = decoration, modifier = modifier, maxLines = lines, softWrap = !singleLine, onTextLayout = onTextLayout)
     } else {
         val blur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(7.dp) else Modifier
         Text(
             maskLike(text), style = style, color = color, textDecoration = decoration,
             modifier = modifier.then(blur).clearAndSetSemantics { contentDescription = "Hidden" },
+            maxLines = lines, softWrap = !singleLine, onTextLayout = onTextLayout,
         )
     }
+}
+
+/** One recovery-phrase word that shrinks until it fits on one line, so no word is ever cut in two. */
+@Composable
+fun FitSecretWord(word: String, revealed: Boolean, color: Color) {
+    var size by remember(word) { mutableStateOf(16f) }
+    SecretText(
+        word, revealed, TextStyle(fontSize = size.sp, fontWeight = FontWeight.Medium), color, singleLine = true,
+        onTextLayout = { if (it.didOverflowWidth && size > 9f) size -= 1f },
+    )
 }
 
 /** Copies a secret in a way that keeps it out of clipboard previews and clears it again after 30 seconds. */

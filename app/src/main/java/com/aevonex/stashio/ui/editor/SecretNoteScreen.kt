@@ -62,6 +62,7 @@ import com.aevonex.stashio.data.PhraseFields
 import com.aevonex.stashio.data.RecoveryCode
 import com.aevonex.stashio.data.RecoveryCodes
 import com.aevonex.stashio.ui.components.EyeButton
+import com.aevonex.stashio.ui.components.FitSecretWord
 import com.aevonex.stashio.ui.components.SecretText
 import com.aevonex.stashio.ui.components.SecureClipboard
 import com.aevonex.stashio.ui.theme.LocalPalette
@@ -240,9 +241,9 @@ private fun ReadBlock(
                         words.chunked(3).forEachIndexed { r, line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 line.forEachIndexed { c, w ->
-                                    Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(cell).padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("${r * 3 + c + 1}", color = ink.copy(alpha = 0.55f), fontSize = 12.sp)
-                                        SecretText(w, revealed, TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium), ink)
+                                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(cell).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                                        Text("${r * 3 + c + 1}", color = ink.copy(alpha = 0.55f), fontSize = 11.sp)
+                                        FitSecretWord(w, revealed, ink)
                                     }
                                 }
                                 repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }

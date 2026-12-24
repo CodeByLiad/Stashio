@@ -217,6 +217,8 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
 
     var page by remember { mutableStateOf<BackupPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
+    // A result line belongs to the page it was made on; do not carry it to the next one.
+    LaunchedEffect(page) { message = null }
 
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header(page?.title ?: "Backup and import", onBack = { if (page != null) page = null else onBack() })

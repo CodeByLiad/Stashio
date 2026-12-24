@@ -7,6 +7,19 @@ Notes like Google Keep (rich text, checklists, photos and documents, colours, ca
 search, archive, trash), plus note types for wallet seed phrases, private keys, recovery
 codes and locked notes. Everything is encrypted on the phone under a master password.
 
+## Screenshots
+
+Made-up sample notes. The recovery phrase is the public BIP-39 test phrase, not a real wallet.
+
+| | | | |
+|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen in the Mosaic style"> | <img src="docs/screenshots/scrapbook-style.png" width="200" alt="Home screen in the Scrapbook style"> | <img src="docs/screenshots/dark-pebble-style.png" width="200" alt="Home screen in the Pebble style, dark mode"> | <img src="docs/screenshots/appearance.png" width="200" alt="Appearance settings with five styles"> |
+| Home, Mosaic style | Scrapbook style | Pebble style, dark mode | Five styles, six colour themes |
+| <img src="docs/screenshots/wallet-phrase-hidden.png" width="200" alt="Recovery phrase with every word blurred"> | <img src="docs/screenshots/wallet-phrase-shown.png" width="200" alt="Recovery phrase revealed with the eye icon"> | <img src="docs/screenshots/recovery-codes.png" width="200" alt="Recovery codes, hidden"> | <img src="docs/screenshots/checklist.png" width="200" alt="Checklist note"> |
+| Recovery phrase, all words blurred | One eye icon reveals them | Recovery codes | Checklists |
+| <img src="docs/screenshots/settings.png" width="200" alt="Settings in grouped sections"> | <img src="docs/screenshots/security.png" width="200" alt="Security sub-pages"> | <img src="docs/screenshots/backup.png" width="200" alt="Backup and import"> | |
+| Settings, grouped | Security | Backup and import | |
+
 What is in the app: see [PLAN.md](PLAN.md). How it protects your data: [SECURITY.md](SECURITY.md).
 What it does with your data (nothing): [PRIVACY.md](PRIVACY.md).
 

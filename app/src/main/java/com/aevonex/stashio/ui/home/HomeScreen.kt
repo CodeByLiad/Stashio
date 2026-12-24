@@ -323,11 +323,11 @@ private fun NoteEditorHost(
     )
     if (canAttach) androidx.compose.material3.TextButton(
         onClick = { showFiles = true },
-        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp, top = 4.dp),
+        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp),
     ) { Text(if (files.isEmpty()) "Attach" else "Files (${files.size})", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
     if (canAttach) androidx.compose.material3.TextButton(
         onClick = { showMore = true },
-        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 150.dp, top = 4.dp),
+        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 150.dp),
     ) { Text("More", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
     if (showMore) androidx.compose.material3.AlertDialog(
         onDismissRequest = { showMore = false },
