@@ -97,6 +97,7 @@ fun AttachmentsDialog(
     var viewing by remember { mutableStateOf<AttachmentEntity?>(null) }
     var toSave by remember { mutableStateOf<AttachmentEntity?>(null) }
     var removing by remember { mutableStateOf<AttachmentEntity?>(null) }
+    var scanning by remember { mutableStateOf(false) }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -129,6 +130,20 @@ fun AttachmentsDialog(
         }
     }
 
+    if (scanning) com.aevonex.stashio.scan.ScannerDialog(
+        onScanned = { jpeg ->
+            scanning = false
+            scope.launch {
+                val id = ensureNote()
+                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HHmm", java.util.Locale.US).format(java.util.Date())
+                val ok = withContext(Dispatchers.IO) { runCatching { repo.addAttachment(id, "Scan $stamp.jpg", "image/jpeg", java.io.ByteArrayInputStream(jpeg)) }.isSuccess }
+                if (!ok) Toast.makeText(ctx, "Could not save the scan", Toast.LENGTH_SHORT).show()
+                onChanged()
+            }
+        },
+        onDismiss = { scanning = false },
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Photos and files") },
@@ -152,7 +167,7 @@ fun AttachmentsDialog(
             }
         },
         confirmButton = { TextButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("Add photo or file") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { Row { TextButton(onClick = { scanning = true }) { Text("Scan a page") }; TextButton(onClick = onDismiss) { Text("Close") } } },
     )
 
     removing?.let { a ->
