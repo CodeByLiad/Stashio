@@ -5,6 +5,13 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,12 +63,14 @@ private enum class Where(val label: String) { FILE("a file"), DAV("WebDAV"), DRI
 private class Op(val kind: Kind, val where: Where, var uri: Uri? = null)
 
 /** The sub-pages of Backup and import, so no single screen is a long scroll. */
-private enum class BackupPage(val title: String, val blurb: String) {
-    SAVE("Back up now", "To a file, Google Drive or WebDAV"),
-    RESTORE("Restore", "Bring notes back from a backup"),
-    TEST("Test a backup", "Prove a backup opens before you need it"),
-    IMPORT("Import notes", "From Google Keep, text or Markdown files"),
-    TOOLS("Accounts and recovery sheet", "Google sign-out, your WebDAV server, a paper copy of the steps"),
+private enum class BackupPage(
+    val title: String, val blurb: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val hue: androidx.compose.ui.graphics.Color,
+) {
+    SAVE("Back up now", "To a file, Google Drive or WebDAV", Icons.Filled.Share, Hue.Green),
+    RESTORE("Restore", "Bring notes back from a backup", Icons.Filled.Refresh, Hue.Blue),
+    TEST("Test a backup", "Prove it opens before you need it", Icons.Filled.CheckCircle, Hue.Teal),
+    IMPORT("Import notes", "From Google Keep, text or Markdown", Icons.Filled.Add, Hue.Orange),
+    TOOLS("Accounts and recovery sheet", "Google sign-out, WebDAV, a paper copy", Icons.Filled.Settings, Hue.Purple),
 }
 
 /** What the health line says, and whether it deserves attention. */
@@ -223,13 +232,14 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header(page?.title ?: "Backup and import", onBack = { if (page != null) page = null else onBack() })
         if (page == null) {
-            Text(
-                health.text, color = if (health.ok) p.ink else p.warn, fontSize = 16.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            if (prefs.lastBackupAt != 0L) {
-                val v = if (prefs.lastVerifiedAt != 0L) " Last test: ${dateFmt.format(Date(prefs.lastVerifiedAt))}." else " It has not been test-restored."
-                Text("Saved ${dateFmt.format(Date(prefs.lastBackupAt))} to ${prefs.lastBackupWhere}.$v", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            SettingsGroup {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(health.text, color = if (health.ok) p.ink else p.warn, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    if (prefs.lastBackupAt != 0L) {
+                        val v = if (prefs.lastVerifiedAt != 0L) " Last test: ${dateFmt.format(Date(prefs.lastVerifiedAt))}." else " It has not been test-restored."
+                        Text("Saved ${dateFmt.format(Date(prefs.lastBackupAt))} to ${prefs.lastBackupWhere}.$v", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
             }
         }
         if (busy) Text("Working… this takes a few seconds.", color = p.ink, modifier = Modifier.padding(20.dp))
@@ -237,7 +247,9 @@ fun BackupScreen(repo: NoteRepository, dataKey: () -> ByteArray, onBack: () -> U
 
         if (page == null) {
             Spacer(Modifier.height(8.dp))
-            BackupPage.entries.forEach { pg -> HubRow(pg.title, pg.blurb) { page = pg } }
+            SettingsGroup {
+                BackupPage.entries.forEachIndexed { i, pg -> SettingsRow(pg.title, { page = pg }, pg.blurb, pg.icon, pg.hue, divider = i > 0) }
+            }
         }
 
         if (page == BackupPage.SAVE) {

@@ -15,7 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,8 +57,10 @@ fun PrivacyScreen(onBack: () -> Unit) {
             "When you copy a seed phrase, key or code, it is hidden from clipboard previews and wiped after this time (only if it is still what you copied).",
             color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
-        AppPrefs.CLIPBOARD_CHOICES.forEach { (secs, label) ->
-            Choice(label, clip == secs) { clip = secs; prefs.clipboardSeconds = secs }
+        SettingsGroup {
+            AppPrefs.CLIPBOARD_CHOICES.forEach { (secs, label) ->
+                Choice(label, clip == secs) { clip = secs; prefs.clipboardSeconds = secs }
+            }
         }
 
         Section("Disguise")
@@ -65,11 +69,13 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "not from someone who opens the app list or Settings. The icon may take a moment to change.",
             color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
-        androidx.compose.foundation.layout.Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            Text("Look like a notes app", color = p.ink, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Switch(checked = disguised, onCheckedChange = { disguised = it; prefs.disguised = it })
+        SettingsGroup {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text("Look like a notes app", color = p.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Switch(checked = disguised, onCheckedChange = { disguised = it; prefs.disguised = it })
+            }
         }
 
         Section("Screenshots")

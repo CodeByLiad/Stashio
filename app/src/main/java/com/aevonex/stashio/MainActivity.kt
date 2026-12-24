@@ -137,7 +137,20 @@ class MainActivity : FragmentActivity() {
                       )
                       when (route) {
                         Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
-                        Route.SETTINGS -> SettingsHub({ route = Route.APPEARANCE }, { route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                        Route.SETTINGS -> {
+                          val archivedNow by repo.archived.collectSafely(repo, emptyList())
+                          val trashedNow by repo.trash.collectSafely(repo, emptyList())
+                          val lastBackup = remember { com.aevonex.stashio.backup.BackupPrefs(this@MainActivity).lastBackupAt }
+                          val days = ((System.currentTimeMillis() - lastBackup) / 86_400_000L).coerceAtLeast(0)
+                          val summary = com.aevonex.stashio.ui.settings.HubSummary(
+                              appearance = "${appearance.style.label}, ${appearance.accent.label}",
+                              security = session.settings.autoLock.label,
+                              backup = if (lastBackup == 0L) "Never" else if (days == 0L) "Today" else if (days == 1L) "Yesterday" else "$days days ago",
+                              archive = archivedNow.size.toString(), trash = trashedNow.size.toString(),
+                              version = com.aevonex.stashio.BuildConfig.VERSION_NAME,
+                          )
+                          SettingsHub(summary, { route = Route.APPEARANCE },{ route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                        }
                         Route.ARCHIVE -> {
                             val scope = rememberCoroutineScope()
                             val list by repo.archived.collectSafely(repo, emptyList())

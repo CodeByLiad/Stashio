@@ -9,8 +9,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -54,37 +66,51 @@ internal fun Header(title: String, onBack: () -> Unit) {
     }
 }
 
+/** What each row of the Settings hub shows on its right, so the current state is visible without opening it. */
+class HubSummary(
+    val appearance: String, val security: String, val backup: String, val archive: String, val trash: String, val version: String,
+)
+
 @Composable
 fun SettingsHub(
+    summary: HubSummary,
     onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onPrivacy: () -> Unit, onAbout: () -> Unit,
     onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit,
 ) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         Header("Settings", onBack)
-        Section("Look")
-        HubRow("Appearance", "Style, colour theme, light or dark", onAppearance)
-        Section("Protection")
-        HubRow("Security", "Unlocking, wrong passwords, decoy password", onSecurity)
-        HubRow("Privacy", "Clipboard, disguised icon, screenshots", onPrivacy)
-        Section("Your notes")
-        if (onBackup != null) HubRow("Backup and import", "Save, restore and test backups; bring notes in", onBackup)
-        HubRow("Archive", "Notes you put away without deleting", onArchive)
-        HubRow("Trash", "Deleted notes stay for 30 days", onTrash)
-        Section("Stashio")
-        HubRow("About and donate", "Version, privacy promise, ways to support", onAbout)
+        GroupCaption("Look")
+        SettingsGroup {
+            SettingsRow("Appearance", onAppearance, "Style, colour, light or dark", Icons.Filled.Create, Hue.Purple, summary.appearance)
+        }
+        GroupCaption("Protection")
+        SettingsGroup {
+            SettingsRow("Security", onSecurity, "Unlock, wrong tries, decoy", Icons.Filled.Lock, Hue.Blue, summary.security)
+            SettingsRow("Privacy", onPrivacy, "Clipboard, disguised icon, screenshots", Icons.Filled.Info, Hue.Teal, divider = true)
+        }
+        GroupCaption("Your notes")
+        SettingsGroup {
+            if (onBackup != null) SettingsRow("Backup and import", onBackup, "Save, restore, test; bring notes in", Icons.Filled.Refresh, Hue.Green, summary.backup)
+            SettingsRow("Archive", onArchive, "Notes put away, not deleted", Icons.AutoMirrored.Filled.List, Hue.Orange, summary.archive, divider = onBackup != null)
+            SettingsRow("Trash", onTrash, "Deleted notes stay for 30 days", Icons.Filled.Delete, Hue.Rose, summary.trash, divider = true)
+        }
+        GroupCaption("Stashio")
+        SettingsGroup {
+            SettingsRow("About and donate", onAbout, "Privacy promise, ways to support", Icons.Filled.Favorite, Hue.Rose, summary.version)
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
+/** A single action or link, shown as its own rounded card row. */
 @Composable
-internal fun HubRow(title: String, blurb: String, onClick: () -> Unit) {
-    val p = LocalPalette.current
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
-    ) {
-        Text(title, color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text(blurb, color = p.muted, fontSize = 14.sp)
-    }
+internal fun HubRow(
+    title: String, blurb: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null, tint: androidx.compose.ui.graphics.Color? = null,
+    value: String? = null, danger: Boolean = false, onClick: () -> Unit,
+) {
+    SettingsGroup { SettingsRow(title, onClick, blurb.ifBlank { null }, icon, tint, value, danger = danger) }
 }
 
 @Composable
@@ -103,15 +129,24 @@ fun SecurityScreen(
         Header(page?.title ?: "Security", onBack = { if (page != null) page = null else onBack() })
         when (page) {
             null -> {
-                SecurityPage.entries.filter { full || it == SecurityPage.UNLOCK || it == SecurityPage.WRONG }.forEach { pg ->
-                    HubRow(pg.title, pg.blurb) { page = pg }
+                val values = mapOf(
+                    SecurityPage.UNLOCK to autoLock.label,
+                    SecurityPage.WRONG to if (wipeAfter == 0) "No erase" else "Erase at $wipeAfter",
+                    SecurityPage.DECOY to if (extras?.hasDecoy?.invoke() == true) "On" else "Off",
+                    SecurityPage.LOG to (extras?.attempts?.invoke()?.size ?: 0).let { if (it == 0) "Empty" else "$it" },
+                )
+                SettingsGroup {
+                    SecurityPage.entries.filter { full || it == SecurityPage.UNLOCK || it == SecurityPage.WRONG }.forEachIndexed { i, pg ->
+                        SettingsRow(pg.title, { page = pg }, pg.blurb, pg.icon, pg.hue, values[pg], divider = i > 0)
+                    }
                 }
-                HubRow("Lock now", "Close the vault and ask for the password", onLockNow)
+                GroupCaption("Right now")
+                HubRow("Lock now", "Close the vault and ask for the password", Icons.AutoMirrored.Filled.ExitToApp, danger = true, onClick = onLockNow)
             }
             SecurityPage.UNLOCK -> {
                 if (full) {
                     Section("Fingerprint or face")
-                    BiometricRow(bioBlockedReason, bioEnabled, onBioChange)
+                    SettingsGroup { BiometricRow(bioBlockedReason, bioEnabled, onBioChange) }
                     Text(
                         bioMessage ?: ("Opens the vault without typing the password. The password is still asked every ${BiometricPolicy.MAX_DAYS} days, " +
                             "after fingerprints change, and whenever you lock the vault from this screen."),
@@ -119,8 +154,10 @@ fun SecurityScreen(
                     )
                 }
                 Section("Lock when I leave the app")
-                AutoLockOption.entries.forEach { o ->
-                    Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
+                SettingsGroup {
+                    AutoLockOption.entries.forEach { o ->
+                        Choice(o.label, autoLock == o) { autoLock = o; settings.autoLock = o }
+                    }
                 }
             }
             SecurityPage.WRONG -> {
@@ -135,8 +172,10 @@ fun SecurityScreen(
                         "Only turn it on if you keep a backup.",
                     color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 )
-                LockPolicy.WIPE_CHOICES.forEach { n ->
-                    Choice(if (n == 0) "Never erase" else "After $n wrong passwords", wipeAfter == n) { wipeAfter = n; settings.wipeAfter = n }
+                SettingsGroup {
+                    LockPolicy.WIPE_CHOICES.forEach { n ->
+                        Choice(if (n == 0) "Never erase" else "After $n wrong passwords", wipeAfter == n) { wipeAfter = n; settings.wipeAfter = n }
+                    }
                 }
             }
             SecurityPage.DECOY -> if (extras != null) DecoySection(extras)
@@ -146,11 +185,13 @@ fun SecurityScreen(
 }
 
 /** The sub-pages of Security. The decoy and the log are left out inside the decoy vault. */
-private enum class SecurityPage(val title: String, val blurb: String) {
-    UNLOCK("Unlocking", "Fingerprint or face, and when the vault locks itself"),
-    WRONG("Wrong passwords", "Waiting time, and erasing after too many tries"),
-    DECOY("Decoy password", "A second password that opens an empty vault"),
-    LOG("Wrong password log", "When someone typed a wrong password"),
+private enum class SecurityPage(
+    val title: String, val blurb: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val hue: androidx.compose.ui.graphics.Color,
+) {
+    UNLOCK("Unlocking", "Biometrics, auto-lock", Icons.Filled.Lock, Hue.Blue),
+    WRONG("Wrong passwords", "Delays and erasing", Icons.Filled.Warning, Hue.Orange),
+    DECOY("Decoy password", "A second password, an empty vault", Icons.Filled.Face, Hue.Purple),
+    LOG("Wrong password log", "When someone typed a wrong one", Icons.AutoMirrored.Filled.List, Hue.Teal),
 }
 
 /** What the Security screen needs beyond the basic lock settings. */
@@ -230,10 +271,7 @@ private fun IntruderSection(x: SecurityExtras) {
 }
 
 @Composable
-internal fun Section(title: String) {
-    val p = LocalPalette.current
-    Text(title, color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp))
-}
+internal fun Section(title: String) = GroupCaption(title)
 
 @Composable
 internal fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
