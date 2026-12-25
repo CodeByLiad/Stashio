@@ -33,6 +33,8 @@ fun NoteDetails.toTile(): NoteTileModel {
         preview = if (searchable && n.type == NoteType.TEXT) RichDoc.plainTextOf(n.body) else "",
         checklist = if (n.type == NoteType.CHECKLIST) items.map { ChecklistLine(it.text, it.checked) } else emptyList(),
         figure = figure,
+        files = files,
+        photo = if (n.type == NoteType.TEXT || n.type == NoteType.CHECKLIST) attachments.filter { it.mime.startsWith("image/") }.minByOrNull { it.position }?.id else null,
     )
 }
 

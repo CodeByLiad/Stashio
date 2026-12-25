@@ -20,6 +20,7 @@ import com.aevonex.stashio.lock.AutoLock
 import com.aevonex.stashio.lock.AutoLockOption
 import com.aevonex.stashio.lock.SessionState
 import com.aevonex.stashio.lock.VaultSession
+import com.aevonex.stashio.ui.components.Tab
 import com.aevonex.stashio.ui.home.ArchiveScreen
 import com.aevonex.stashio.ui.home.HomeScreen
 import com.aevonex.stashio.ui.home.collectSafely
@@ -36,7 +37,9 @@ import com.aevonex.stashio.ui.theme.AppearanceStore
 import com.aevonex.stashio.ui.theme.StashioTheme
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, SETTINGS, APPEARANCE, SECURITY, BACKUP, PRIVACY, ABOUT, ARCHIVE, TRASH }
+private enum class Route { HOME, SECRETS, SETTINGS, APPEARANCE, SECURITY, BACKUP, PRIVACY, ABOUT, ARCHIVE, TRASH }
+
+private fun routeFor(tab: Tab) = when (tab) { Tab.NOTES -> Route.HOME; Tab.SECRETS -> Route.SECRETS; Tab.MORE -> Route.SETTINGS }
 
 class MainActivity : FragmentActivity() {
     private lateinit var session: VaultSession
@@ -92,7 +95,7 @@ class MainActivity : FragmentActivity() {
             // Whatever the user was doing, a lock always lands on the lock screen and the next unlock on Home.
             LaunchedEffect(state is SessionState.Unlocked) { if (state !is SessionState.Unlocked) route = Route.HOME }
             BackHandler(enabled = route != Route.HOME && state is SessionState.Unlocked) {
-                route = if (route == Route.SETTINGS) Route.HOME else Route.SETTINGS
+                route = if (route == Route.SETTINGS || route == Route.SECRETS) Route.HOME else Route.SETTINGS
             }
             StashioTheme(appearance) {
                 when (state) {
@@ -136,7 +139,15 @@ class MainActivity : FragmentActivity() {
                           confirmButton = { androidx.compose.material3.TextButton(onClick = { com.aevonex.stashio.lock.AppPrefs(this@MainActivity).rootWarned = true; rootNote = false }) { androidx.compose.material3.Text("I understand") } },
                       )
                       when (route) {
-                        Route.HOME -> HomeScreen(repo, registerFlush = { session.flushDraft = it }, onOpenSettings = { route = Route.SETTINGS })
+                        Route.HOME, Route.SECRETS -> {
+                          val lastBackup = remember(route) { com.aevonex.stashio.backup.BackupPrefs(this@MainActivity).lastBackupAt }
+                          HomeScreen(
+                              repo, registerFlush = { session.flushDraft = it },
+                              tab = if (route == Route.SECRETS) Tab.SECRETS else Tab.NOTES,
+                              onTab = { route = routeFor(it) }, onLock = { session.lock() },
+                              lastBackupAt = lastBackup, onBackup = if (session.inDecoy) null else ({ route = Route.BACKUP }),
+                          )
+                        }
                         Route.SETTINGS -> {
                           val archivedNow by repo.archived.collectSafely(repo, emptyList())
                           val trashedNow by repo.trash.collectSafely(repo, emptyList())
@@ -149,7 +160,7 @@ class MainActivity : FragmentActivity() {
                               archive = archivedNow.size.toString(), trash = trashedNow.size.toString(),
                               version = com.aevonex.stashio.BuildConfig.VERSION_NAME,
                           )
-                          SettingsHub(summary, { route = Route.APPEARANCE },{ route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, { route = Route.HOME })
+                          SettingsHub(summary, { route = Route.APPEARANCE },{ route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, onTab = { route = routeFor(it) }, onLock = { session.lock() })
                         }
                         Route.ARCHIVE -> {
                             val scope = rememberCoroutineScope()

@@ -74,10 +74,10 @@ class PalettesTest {
         assertEquals(NoteSwatches.swatches(false).map { it.label }, NoteSwatches.swatches(true).map { it.label })
     }
 
-    @Test fun sixAccentsAndFiveStyles() {
+    @Test fun sixAccentsAndSixStyles() {
         assertEquals(6, Accent.entries.size)
-        assertEquals(5, StashioStyle.entries.size)
-        assertEquals(5, StashioStyle.entries.map { it.label }.toSet().size)
+        assertEquals(6, StashioStyle.entries.size)
+        assertEquals(6, StashioStyle.entries.map { it.label }.toSet().size)
     }
 
     @Test fun appearanceDecodeKeepsKnownValues() {

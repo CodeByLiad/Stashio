@@ -27,10 +27,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,10 +44,32 @@ import com.aevonex.stashio.data.ChecklistInput
 import com.aevonex.stashio.data.LabelEntity
 import com.aevonex.stashio.data.NoteDetails
 import com.aevonex.stashio.data.NoteRepository
-import com.aevonex.stashio.ui.components.KeyholeMark
+import com.aevonex.stashio.ui.components.MarkBadge
 import com.aevonex.stashio.ui.components.NoteActionsDialog
 import com.aevonex.stashio.ui.components.NoteCategoriesDialog
-import com.aevonex.stashio.ui.components.NewNoteDialog
+import com.aevonex.stashio.ui.components.NewNoteSheet
+import com.aevonex.stashio.ui.components.BarIcon
+import com.aevonex.stashio.ui.components.BottomBar
+import com.aevonex.stashio.ui.components.CardShape
+import com.aevonex.stashio.ui.components.IconBubble
+import com.aevonex.stashio.ui.components.Tab
+import com.aevonex.stashio.ui.components.hue
+import com.aevonex.stashio.ui.editor.PictureThumb
+import com.aevonex.stashio.ui.editor.EditorAction
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import java.util.Calendar
 import com.aevonex.stashio.ui.editor.AttachmentsDialog
 import com.aevonex.stashio.ui.editor.ChecklistScreen
 import com.aevonex.stashio.ui.editor.LockedNoteScreen
@@ -89,7 +106,12 @@ import com.aevonex.stashio.ui.theme.StashioStyle
  * being typed at the moment the vault locks.
  */
 @Composable
-fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> Unit,
+    tab: Tab, onTab: (Tab) -> Unit, onLock: () -> Unit,
+    /** When the last backup was made (0 = never). [onBackup] is null where backup is not offered (the decoy vault). */
+    lastBackupAt: Long, onBackup: (() -> Unit)?,
+) {
     val p = LocalPalette.current
     val style = LocalStyle.current
     val scope = rememberCoroutineScope()
@@ -97,8 +119,8 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
     val labels by repo.labels.collectSafely(repo, emptyList())
     val notes = remember(details) { details?.map { it.toTile() } ?: emptyList() }
     val categories = remember(labels) { labels.map { it.name } }
-    var filterKey by rememberSaveable { mutableStateOf("All") }
-    var query by rememberSaveable { mutableStateOf("") }
+    var filterKey by rememberSaveable(tab) { mutableStateOf("All") }
+    var query by rememberSaveable(tab) { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
     // Which note's menu / colour / categories dialog is showing (by id), and which note the editor has (null = none).
@@ -109,69 +131,91 @@ fun HomeScreen(repo: NoteRepository, registerFlush: ((suspend () -> Unit)?) -> U
     var choosingType by remember { mutableStateOf(false) }
 
     val filter: NoteFilter = NoteFilter.builtIn.firstOrNull { it.label == filterKey } ?: categories.firstOrNull { it == filterKey }?.let { NoteFilter.Category(it) } ?: NoteFilter.All
-    val shown = visibleNotes(notes, filter, query)
+    val secretsTab = tab == Tab.SECRETS
+    val pool = if (secretsTab) notes.filter { it.isSecret || it.locked } else notes
+    val shown = visibleNotes(pool, filter, query)
 
     editor?.let { target ->
         NoteEditorHost(repo, target, labels, registerFlush, onClose = { editor = null })
         return
     }
 
-    Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                KeyholeMark()
-                Text("Stashio", color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).weight(1f))
-                IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = p.ink) }
+    val openNote = { n: NoteTileModel -> editor = EditorTarget.Existing(n.id) }
+    val card: @Composable (NoteTileModel, Int, Boolean) -> Unit = { n, i, wide ->
+        NoteTile(
+            n, position = i, wide = wide, onClick = { openNote(n) }, onLongClick = { menuFor = n.id },
+            photo = { id -> PictureThumb(repo, id, null, 480, Modifier.fillMaxSize()) },
+        )
+    }
+    val emptyText = if (details == null || shown.isNotEmpty()) null else when {
+        query.isNotBlank() -> "No notes match \"${query.trim()}\"."
+        secretsTab && pool.isEmpty() -> "Nothing secret yet. Tap + to add a recovery phrase, key, codes or a locked note."
+        notes.isEmpty() -> "Your vault is empty. Tap + to write your first note."
+        else -> "No notes in ${filter.label} yet."
+    }
+    val header: @Composable () -> Unit = {
+        Column {
+            if (secretsTab) {
+                ScreenTitle("Secrets", onLock)
+                SecretsNotice()
+            } else {
+                VaultHeader(onLock)
+                if (notes.isNotEmpty()) VaultSummary(notes, lastBackupAt, showBackup = onBackup != null)
+                if (notes.isNotEmpty() && lastBackupAt == 0L && onBackup != null) BackupNotice(onBackup)
+                SearchField(query, { query = it })
             }
-            SearchField(query, { query = it })
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             CategoryRow(
-                categories = categories, selected = filter,
-                onSelect = { filterKey = it.label }, onNew = { creating = true },
+                categories = if (secretsTab) emptyList() else categories, selected = filter,
+                onSelect = { filterKey = it.label }, onNew = if (secretsTab) null else ({ creating = true }),
                 onLongPressCategory = { editing = it },
             )
-            Spacer(Modifier.height(12.dp))
-            if (details != null && shown.isEmpty()) {
-                Text(
-                    when {
-                        query.isNotBlank() -> "No notes match \"${query.trim()}\"."
-                        notes.isEmpty() -> "Your vault is empty. Tap + to write your first note."
-                        else -> "No notes in ${filter.label} yet."
-                    },
-                    color = p.muted, modifier = Modifier.padding(24.dp),
-                )
+            Spacer(Modifier.height(10.dp))
+            emptyText?.let { Text(it, color = p.muted, modifier = Modifier.padding(24.dp)) }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+        if (style == StashioStyle.DRAWER) LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 108.dp),
+            // Negative spacing makes each folder slide up over the one above; later ones draw on top.
+            verticalArrangement = Arrangement.spacedBy((-30).dp),
+        ) {
+            item(key = "header") { Box(Modifier.padding(bottom = 30.dp)) { header() } }
+            itemsIndexed(shown, key = { _, n -> n.id }) { i, n ->
+                NoteTile(n, position = i, modifier = Modifier.fillMaxWidth().padding(start = if (i % 2 == 0) 16.dp else 26.dp, end = if (i % 2 == 0) 26.dp else 16.dp), onClick = { openNote(n) }, onLongClick = { menuFor = n.id })
             }
-            val openNote = { n: NoteTileModel -> editor = EditorTarget.Existing(n.id) }
-            if (style == StashioStyle.DRAWER) LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                // Negative spacing makes each folder slide up over the one above; later ones draw on top.
-                verticalArrangement = Arrangement.spacedBy((-30).dp),
-            ) {
-                itemsIndexed(shown, key = { _, n -> n.id }) { i, n ->
-                    NoteTile(n, position = i, modifier = Modifier.fillMaxWidth().padding(start = if (i % 2 == 0) 0.dp else 10.dp, end = if (i % 2 == 0) 10.dp else 0.dp), onClick = { openNote(n) }, onLongClick = { menuFor = n.id })
+        } else LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 108.dp),
+            verticalItemSpacing = 10.dp,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "header", span = StaggeredGridItemSpan.FullLine) { Box(Modifier.bleed(20.dp)) { header() } }
+            val pinned = shown.filter { it.pinned }
+            val rest = shown.filterNot { it.pinned }
+            // Cards group pinned notes under their own caption; the other styles keep one run.
+            val groups = if (style == StashioStyle.CARDS && pinned.isNotEmpty()) listOf("Pinned" to pinned, "Others" to rest) else listOf(null to shown)
+            groups.forEach { (caption, list) ->
+                if (caption != null && list.isNotEmpty()) item(key = "caption-$caption", span = StaggeredGridItemSpan.FullLine) {
+                    Text(caption, color = p.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, top = 4.dp))
                 }
-            } else LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                verticalItemSpacing = 10.dp,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(shown, key = { _, n -> n.id }, span = { i, n ->
+                itemsIndexed(list, key = { _, n -> n.id }, span = { i, n ->
                     if (style == StashioStyle.MOSAIC && n.pinned && i == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
                 }) { i, n ->
-                    NoteTile(n, position = i, wide = style == StashioStyle.MOSAIC && n.pinned && i == 0, onClick = { openNote(n) }, onLongClick = { menuFor = n.id })
+                    card(n, i, style == StashioStyle.MOSAIC && n.pinned && i == 0)
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { choosingType = true }, containerColor = p.primary, contentColor = p.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        ) { Icon(Icons.Filled.Add, contentDescription = "New note") }
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Brush.verticalGradient(0f to p.bg.copy(alpha = 0f), 0.75f to p.bg)),
+        ) { BottomBar(tab, onTab, onAdd = { choosingType = true }) }
     }
 
-    if (choosingType) NewNoteDialog(onPick = { editor = EditorTarget.New(it); choosingType = false }, onDismiss = { choosingType = false })
+    if (choosingType) NewNoteSheet(onPick = { editor = EditorTarget.New(it); choosingType = false }, onDismiss = { choosingType = false })
 
     val menuNote = details?.firstOrNull { it.note.id == menuFor }
     if (menuNote != null) NoteActionsDialog(
@@ -266,7 +310,6 @@ private fun NoteEditorHost(
     val hostContext = androidx.compose.ui.platform.LocalContext.current
     val inDecoy = remember { com.aevonex.stashio.lock.VaultSession.get(hostContext).inDecoy }
     var files by remember(persister) { mutableStateOf(start?.attachments ?: emptyList()) }
-    val canAttach = type == NoteType.TEXT || type == NoteType.CHECKLIST
 
     fun saveSoon(delayMs: Long) {
         saveJob?.cancel()
@@ -278,7 +321,24 @@ private fun NoteEditorHost(
     }
 
     val startFields = remember(persister) { snap.fields }
-    androidx.compose.foundation.layout.Box {
+    val noteInk = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second
+    val actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        androidx.compose.foundation.layout.Box {
+            EditorAction(Icons.Rounded.AttachFile, if (files.isEmpty()) "Attach" else "Files (${files.size})", noteInk) { showFiles = true }
+            if (files.isNotEmpty()) Text(
+                files.size.toString(), color = LocalPalette.current.onPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(8.dp)).background(LocalPalette.current.primary).padding(horizontal = 5.dp),
+            )
+        }
+        androidx.compose.foundation.layout.Box {
+            EditorAction(Icons.Rounded.MoreVert, "More", noteInk) { showMore = true }
+            DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                DropdownMenuItem(text = { Text("Categories") }, onClick = { showMore = false; pickCategories = true })
+                if (!inDecoy) DropdownMenuItem(text = { Text("Remind me") }, onClick = { showMore = false; showRemind = true })
+                if (type == NoteType.TEXT) DropdownMenuItem(text = { Text("Earlier versions") }, onClick = { showMore = false; showHistory = true })
+            }
+        }
+    }
     if (type == NoteType.CHECKLIST) ChecklistScreen(
         initialTitle = startTitle, initialItems = snap.items, color = snap.color,
         onChange = { t, i -> snap = snap.copy(title = t, items = i); saveSoon(500) },
@@ -289,6 +349,7 @@ private fun NoteEditorHost(
         },
         onColorClick = { pickColor = true },
         onCategoriesClick = { pickCategories = true },
+        actions = actions,
     ) else if (type == NoteType.TEXT) NoteEditorScreen(
         initialTitle = startTitle, initialMarkdown = startMarkdown, color = snap.color,
         onChange = { t, m -> snap = snap.copy(title = t, markdown = m); saveSoon(500) },
@@ -299,6 +360,7 @@ private fun NoteEditorHost(
         },
         onColorClick = { pickColor = true },
         onCategoriesClick = { pickCategories = true },
+        actions = actions,
     ) else if (type == NoteType.LOCKED_NOTE) LockedNoteScreen(
         initialTitle = startTitle, initialSealed = startFields, color = snap.color,
         onChange = { t, f -> snap = snap.copy(title = t, fields = f); saveSoon(300) },
@@ -321,26 +383,6 @@ private fun NoteEditorHost(
         onColorClick = { pickColor = true },
         onCategoriesClick = { pickCategories = true },
     )
-    if (canAttach) androidx.compose.material3.TextButton(
-        onClick = { showFiles = true },
-        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 52.dp),
-    ) { Text(if (files.isEmpty()) "Attach" else "Files (${files.size})", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
-    if (canAttach) androidx.compose.material3.TextButton(
-        onClick = { showMore = true },
-        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 150.dp),
-    ) { Text("More", color = com.aevonex.stashio.ui.theme.NoteSwatches.resolve(snap.color, LocalPalette.current).second) }
-    if (showMore) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { showMore = false },
-        title = { Text("More for this note") },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                if (!inDecoy) androidx.compose.material3.TextButton(onClick = { showMore = false; showRemind = true }) { Text("Remind me") }
-                if (type == NoteType.TEXT) androidx.compose.material3.TextButton(onClick = { showMore = false; showHistory = true }) { Text("Earlier versions") }
-            }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { showMore = false }) { Text("Close") } },
-    )
-    }
     if (showRemind) com.aevonex.stashio.ui.editor.ReminderDialog(noteId = { persister.ensureCreated(snap) }, onDismiss = { showRemind = false })
     if (showHistory) persister.noteId?.let { nid ->
         com.aevonex.stashio.ui.editor.HistoryDialog(
@@ -368,13 +410,20 @@ private fun NoteEditorHost(
     )
 }
 
+/** Lets one item of a padded grid run the full width of the screen. */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit) {
     val p = LocalPalette.current
     val style = LocalStyle.current
-    val shape = if (style == StashioStyle.TONAL) RoundedCornerShape(28.dp) else RoundedCornerShape(18.dp)
+    val shape = if (style == StashioStyle.TONAL) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(p.surface, shape).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).clip(shape).background(p.surface, shape).padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
@@ -388,6 +437,101 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+private fun VaultHeader(onLock: () -> Unit) {
+    val p = LocalPalette.current
+    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val greeting = when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        MarkBadge(44)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(greeting, color = p.muted, fontSize = 12.sp)
+            Text("Your vault", color = p.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        BarIcon(Icons.Rounded.Lock, "Lock now", onLock)
+    }
+}
+
+@Composable
+private fun ScreenTitle(title: String, onLock: () -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = p.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        BarIcon(Icons.Rounded.Lock, "Lock now", onLock)
+    }
+}
+
+@Composable
+private fun SecretsNotice() {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).clip(CardShape).background(p.surface).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(Icons.Rounded.Shield, NoteType.RECOVERY_CODES.hue())
+        Column(Modifier.padding(start = 12.dp)) {
+            Text("All hidden", color = p.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Never shown on the list or in search", color = p.muted, fontSize = 12.sp)
+        }
+    }
+}
+
+/** How much the vault holds, by kind, and whether any of it is backed up. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VaultSummary(notes: List<NoteTileModel>, lastBackupAt: Long, showBackup: Boolean) {
+    val p = LocalPalette.current
+    val kinds = listOf(
+        Triple("Notes", NoteType.TEXT, notes.count { it.type == NoteType.TEXT }),
+        Triple("Lists", NoteType.CHECKLIST, notes.count { it.type == NoteType.CHECKLIST }),
+        Triple("Wallets", NoteType.WALLET_PASSPHRASE, notes.count { it.type == NoteType.WALLET_PASSPHRASE || it.type == NoteType.WALLET_PRIVATE_KEY }),
+        Triple("Codes", NoteType.RECOVERY_CODES, notes.count { it.type == NoteType.RECOVERY_CODES }),
+        Triple("Locked", NoteType.LOCKED_NOTE, notes.count { it.type == NoteType.LOCKED_NOTE }),
+    ).filter { it.third > 0 }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f)) {
+                Text(notes.size.toString(), color = p.ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.alignByBaseline())
+                Text(if (notes.size == 1) " item" else " items", color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.alignByBaseline())
+            }
+            if (showBackup) {
+                val days = ((System.currentTimeMillis() - lastBackupAt) / 86_400_000L).coerceAtLeast(0)
+                Text(
+                    if (lastBackupAt == 0L) "Never backed up" else if (days == 0L) "Backed up today" else if (days == 1L) "Backed up yesterday" else "Backed up $days days ago",
+                    color = if (lastBackupAt == 0L) p.warn else p.ok, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            kinds.forEach { (_, type, n) -> Box(Modifier.weight(n.toFloat()).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(type.hue())) }
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            kinds.forEach { (label, type, n) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(3.dp)).background(type.hue()))
+                    Text(" $label $n", color = p.muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupNotice(onBackup: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).clip(RoundedCornerShape(16.dp)).background(p.snack)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Make your first backup", color = p.onSnack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("A lost phone loses everything", color = p.onSnack.copy(alpha = 0.75f), fontSize = 12.sp)
+        }
+        Text(
+            "Back up", color = p.onAcc, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.acc).clickable(role = Role.Button, onClick = onBackup).padding(horizontal = 14.dp, vertical = 12.dp),
+        )
     }
 }
 

@@ -61,6 +61,7 @@ import com.aevonex.stashio.lock.PasswordRules
 import com.aevonex.stashio.lock.UnlockResult
 import com.aevonex.stashio.lock.VaultSession
 import com.aevonex.stashio.ui.components.KeyholeMark
+import com.aevonex.stashio.ui.components.MarkBadge
 import com.aevonex.stashio.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -91,7 +92,7 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .background(if (enabled) p.primary else p.muted.copy(alpha = 0.35f), RoundedCornerShape(26.dp))
+            .background(if (enabled) p.primary else p.muted.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .semantics { role = Role.Button }
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -228,8 +229,11 @@ fun UnlockScreen(session: VaultSession) {
     }
 
     LockFrame {
-        KeyholeMark(Modifier.padding(top = 8.dp).size(40.dp))
-        Text("Stashio is locked", color = p.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MarkBadge(92)
+            Text("Stashio is locked", color = p.ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
+            Text("Your vault is closed and encrypted.", color = p.muted, fontSize = 14.sp)
+        }
         PasswordField("Master password", pw, { pw = it }, show, !busy && left == 0L, ImeAction.Done) { submit() }
         ShowToggle(show) { show = !show }
         if (left > 0) {

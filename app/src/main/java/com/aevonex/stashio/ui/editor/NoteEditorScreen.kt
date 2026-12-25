@@ -2,9 +2,10 @@
 package com.aevonex.stashio.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.ui.graphics.Color
+import com.aevonex.stashio.ui.components.BarIcon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +30,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +54,8 @@ fun NoteEditorScreen(
     onClose: (title: String, markdown: String) -> Unit,
     onColorClick: () -> Unit,
     onCategoriesClick: () -> Unit,
+    /** Attach and More, supplied by the host, which owns their dialogs. */
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val p = LocalPalette.current
     val (bg, ink) = NoteSwatches.resolve(color, p)
@@ -64,18 +66,20 @@ fun NoteEditorScreen(
     BackHandler { onClose(title.trim(), state.markdown) }
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onClose(title.trim(), state.markdown) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Save and go back", tint = ink)
-            }
-            Text("", Modifier.weight(1f))
-            TextButton(onClick = onCategoriesClick) { Text("Categories", color = ink) }
-            TextButton(onClick = onColorClick) { Text("Colour", color = ink) }
+        EditorBar(
+            "Save and go back", ink, { onClose(title.trim(), state.markdown) },
+            leading = {
+                BarIcon(Icons.AutoMirrored.Rounded.Undo, "Undo", state::undo, tint = ink, container = Color.Transparent, enabled = state.canUndo)
+                BarIcon(Icons.AutoMirrored.Rounded.Redo, "Redo", state::redo, tint = ink, container = Color.Transparent, enabled = state.canRedo)
+            },
+        ) {
+            actions()
+            EditorAction(Icons.Rounded.Palette, "Colour", ink, onColorClick)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
             BasicTextField(
                 value = title, onValueChange = { title = it.replace("\n", " ") },
-                textStyle = TextStyle(color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                textStyle = TextStyle(color = ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold),
                 cursorBrush = SolidColor(ink), singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 decorationBox = { inner ->
@@ -86,7 +90,7 @@ fun NoteEditorScreen(
             RichTextField(state, ink = ink, cursor = ink)
         }
         FormatToolbar(
-            state, bg = bg, ink = ink, accent = p.primary, onAccent = p.onPrimary,
+            state, bg = p.surface, ink = p.ink, accent = p.primary, onAccent = p.onPrimary,
             modifier = Modifier.windowInsetsPadding(WindowInsets.ime),
         )
     }

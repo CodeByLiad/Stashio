@@ -3,7 +3,10 @@ package com.aevonex.stashio.data
 
 import com.aevonex.stashio.ui.editor.NotePersister
 import com.aevonex.stashio.ui.editor.NoteSnapshot
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -37,6 +40,16 @@ class NotePersisterTest : VaultTestBase() {
         assertEquals("Trip", all[0].note.title)
         assertEquals("hello **world**", all[0].note.body)
         assertEquals(2, all[0].note.color)
+    }
+
+    @Test
+    fun aCancelledFirstSaveDoesNotLeaveASecondNote() = runBlocking {
+        val repo = newVault().notes
+        val p = NotePersister(repo, null)
+        // Autosave is cancelled by the next keystroke, here while the first write is still running.
+        launch(start = CoroutineStart.UNDISPATCHED) { p.save(snap(title = "T")) }.cancelAndJoin()
+        p.save(snap(title = "Test"))
+        assertEquals(listOf("Test"), repo.active.first().map { it.note.title })
     }
 
     @Test

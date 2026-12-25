@@ -2,6 +2,8 @@
 package com.aevonex.stashio.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,10 +22,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,11 +95,9 @@ fun LockedNoteScreen(
     }
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { lockAndClose() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Lock and go back", tint = ink) }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onCategoriesClick) { Text("Categories", color = ink) }
-            TextButton(onClick = onColorClick) { Text("Colour", color = ink) }
+        EditorBar("Lock and go back", ink, { lockAndClose() }) {
+            EditorAction(Icons.Rounded.Label, "Categories", ink, onCategoriesClick)
+            EditorAction(Icons.Rounded.Palette, "Colour", ink, onColorClick)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).windowInsetsPadding(WindowInsets.ime)) {
             BasicTextField(

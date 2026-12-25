@@ -2,6 +2,10 @@
 package com.aevonex.stashio.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +27,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,16 +118,12 @@ fun SecretNoteScreen(
     }
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onClose(title.trim(), notes, fields()) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Save and go back", tint = ink)
+        EditorBar("Save and go back", ink, { onClose(title.trim(), notes, fields()) }) {
+            EditorAction(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, if (editing) "Done" else "Edit", ink) {
+                editing = !editing; revealed = false; if (!editing && type != NoteType.RECOVERY_CODES) raw = fields()
             }
-            Text("", Modifier.weight(1f))
-            TextButton(onClick = { editing = !editing; revealed = false; if (!editing && type != NoteType.RECOVERY_CODES) raw = fields() }) {
-                Text(if (editing) "Done" else "Edit", color = ink, fontWeight = FontWeight.SemiBold)
-            }
-            TextButton(onClick = onCategoriesClick) { Text("Categories", color = ink) }
-            TextButton(onClick = onColorClick) { Text("Colour", color = ink) }
+            EditorAction(Icons.Rounded.Label, "Categories", ink, onCategoriesClick)
+            EditorAction(Icons.Rounded.Palette, "Colour", ink, onColorClick)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).windowInsetsPadding(WindowInsets.ime)) {
             BasicTextField(
@@ -153,7 +150,7 @@ fun SecretNoteScreen(
                 textStyle = TextStyle(color = ink, fontSize = 16.sp, lineHeight = 24.sp), cursorBrush = SolidColor(ink),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(top = 6.dp, bottom = 32.dp),
                 decorationBox = { inner ->
-                    if (notes.isEmpty()) Text("Which wallet, where the paper copy is, anything that is not secret.", color = ink.copy(alpha = 0.5f), fontSize = 16.sp)
+                    if (notes.isEmpty()) Text(if (type == NoteType.RECOVERY_CODES) "Which account these are for, anything that is not secret." else "Which wallet, where the paper copy is, anything that is not secret.", color = ink.copy(alpha = 0.5f), fontSize = 16.sp)
                     inner()
                 },
             )
@@ -235,7 +232,7 @@ private fun ReadBlock(
     when (type) {
         NoteType.WALLET_PASSPHRASE -> {
             val words = PhraseFields.words(fields)
-            if (words.isEmpty()) Empty(ink, "No words yet. Tap Edit to add them.") else {
+            if (words.isEmpty()) Empty(ink, "No words yet. Tap the pencil to add them.") else {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         words.chunked(3).forEachIndexed { r, line ->
@@ -256,7 +253,7 @@ private fun ReadBlock(
             }
         }
         NoteType.WALLET_PRIVATE_KEY -> {
-            if (fields.isBlank()) Empty(ink, "No key yet. Tap Edit to add it.") else {
+            if (fields.isBlank()) Empty(ink, "No key yet. Tap the pencil to add it.") else {
                 Row(verticalAlignment = Alignment.Top) {
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(cell).padding(16.dp)) {
                         SecretText(fields, revealed, TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = FontFamily.Monospace), ink)
@@ -267,7 +264,7 @@ private fun ReadBlock(
             }
         }
         else -> {
-            if (codes.isEmpty()) Empty(ink, "No codes yet. Tap Edit to add them.") else {
+            if (codes.isEmpty()) Empty(ink, "No codes yet. Tap the pencil to add them.") else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${RecoveryCodes.remaining(codes)} of ${codes.size} left", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     EyeButton(revealed, ink, onToggle)

@@ -154,6 +154,13 @@ class RichDocTest {
         assertEquals("a**a**", e.doc.toMarkdown())
     }
 
+    @Test fun thirdHeadingRoundTripsAndNormalClearsOnlyHeadings() {
+        val d = RichDoc.fromMarkdown("### Small\n- item")
+        assertEquals(LineType.H3, d.lineType(0))
+        assertEquals("### Small\n- item", d.toMarkdown())
+        assertEquals("Small\n- item", d.clearHeadings(0, d.text.length).doc.toMarkdown())
+    }
+
     @Test fun headingsFollowLineBreaks() {
         val d = RichDoc.fromPlain("Title\nbody").setLineType(LineType.H1, 0, 0).doc
         val typed = "Titlex\nbody"

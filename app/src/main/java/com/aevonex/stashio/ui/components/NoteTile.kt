@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,11 +65,15 @@ data class NoteTileModel(
     val preview: String,
     val checklist: List<ChecklistLine> = emptyList(),
     val figure: Figure? = null,
+    /** How many files the note holds, and the first of them that is a picture. */
+    val files: Int = 0,
+    val photo: String? = null,
 ) {
     val isSecret get() = type == NoteType.WALLET_PASSPHRASE || type == NoteType.WALLET_PRIVATE_KEY || type == NoteType.RECOVERY_CODES
 }
 
 private fun tileShape(style: StashioStyle, position: Int) = when (style) {
+    StashioStyle.CARDS -> RoundedCornerShape(20.dp)
     StashioStyle.SCRAPBOOK ->
         if (position % 2 == 0) RoundedCornerShape(30.dp, 10.dp, 30.dp, 10.dp) else RoundedCornerShape(10.dp, 30.dp, 10.dp, 30.dp)
     StashioStyle.MOSAIC -> RoundedCornerShape(26.dp)
@@ -90,6 +95,8 @@ fun NoteTile(
     wide: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** Draws the note's first picture across the top of a card. Only the Cards style shows one. */
+    photo: (@Composable (String) -> Unit)? = null,
 ) {
     val style = LocalStyle.current
     val palette = LocalPalette.current
@@ -105,6 +112,11 @@ fun NoteTile(
     if (style == StashioStyle.SCRAPBOOK) m = m.border(2.dp, palette.line, shape)
     if (style == StashioStyle.PEBBLE) m = m.drawBehind { drawTileShape(position, ink.copy(alpha = 0.13f)) }
     if (onClick != null || onLongClick != null) m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+
+    if (style == StashioStyle.CARDS) {
+        CardBody(note, ink, m, photo)
+        return
+    }
 
     val inset = when (style) {
         StashioStyle.TONAL -> PaddingValues(14.dp)
@@ -148,6 +160,66 @@ fun NoteTile(
             )
             if (note.isSecret || note.locked) {
                 Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = secondary, modifier = Modifier.size(13.dp))
+            }
+        }
+    }
+}
+
+/** A Keep-like card: the picture if there is one, the title, then what is inside. Secrets show only a count. */
+@Composable
+private fun CardBody(note: NoteTileModel, ink: Color, modifier: Modifier, photo: (@Composable (String) -> Unit)?) {
+    val soft = ink.copy(alpha = NoteSwatches.SECONDARY_ALPHA)
+    Column(modifier.fillMaxWidth()) {
+        if (note.photo != null && photo != null) Box(Modifier.fillMaxWidth().height(104.dp)) { photo(note.photo) }
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(note.title, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val figure = note.figure
+            when {
+                note.isSecret && figure != null -> Column {
+                    Text(figure.big, color = ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 33.sp)
+                    Text(figure.small, color = soft, fontSize = 12.sp)
+                }
+                note.isSecret || note.locked -> Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf(1f, 0.78f, 0.52f).forEach { w ->
+                        Box(Modifier.fillMaxWidth(w).height(9.dp).clip(RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.16f)))
+                    }
+                }
+                note.checklist.isNotEmpty() -> {
+                    // Open items first: they are what the list is for.
+                    val ordered = note.checklist.sortedBy { it.done }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        ordered.take(3).forEach { line ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    Modifier.size(14.dp).clip(RoundedCornerShape(4.dp))
+                                        .background(if (line.done) soft else Color.Transparent)
+                                        .border(1.5.dp, soft, RoundedCornerShape(4.dp)),
+                                )
+                                Text(
+                                    line.text, color = if (line.done) soft else ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    textDecoration = if (line.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                                )
+                            }
+                        }
+                        if (ordered.size > 3) Text("+${ordered.size - 3} more", color = soft, fontSize = 12.sp)
+                    }
+                }
+                note.preview.isNotEmpty() -> Text(note.preview, color = soft, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 7, overflow = TextOverflow.Ellipsis)
+            }
+            val category = note.categories.firstOrNull()
+            val hidden = note.isSecret || note.locked
+            if (category != null || hidden || note.files > 0) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.weight(1f)) {
+                    if (category != null) Text(
+                        category, color = ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(ink.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+                if (note.files > 0) {
+                    Icon(Icons.Filled.AttachFile, contentDescription = "Files", tint = soft, modifier = Modifier.size(13.dp))
+                    Text(note.files.toString(), color = soft, fontSize = 11.sp)
+                }
+                if (hidden) Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = soft, modifier = Modifier.size(13.dp))
             }
         }
     }

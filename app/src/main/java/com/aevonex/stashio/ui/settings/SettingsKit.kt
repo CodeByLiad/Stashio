@@ -48,7 +48,7 @@ object Hue {
 internal fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.surface),
+        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.surface),
         content = content,
     )
 }
@@ -78,7 +78,7 @@ internal fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(hue.copy(alpha = if (p.isDark) 0.22f else 0.14f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(p.bg), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = hue, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(14.dp))

@@ -22,33 +22,43 @@ class Palette(
     val primary: Color,
     val onPrimary: Color,
     val warn: Color,
+    /** The second colour: the add button and banner actions. */
+    val acc: Color,
+    val onAcc: Color,
+    val ok: Color,
+    /** Unchecked tracks, quiet borders and disabled fills. */
+    val track: Color,
+    /** The dark notice bar. */
+    val snack: Color,
+    val onSnack: Color,
 )
 
-private val LIGHT_INK = Color(0xFF16181D)
-private val LIGHT_MUTED = Color(0xFF565B66)
-private val DARK_INK = Color(0xFFECEEF3)
-private val DARK_MUTED = Color(0xFFA3A8B4)
-
-private fun light(bg: Long, tile: Long, primary: Long) = Palette(
-    isDark = false, bg = Color(bg), surface = Color(0xFFFFFFFF), tile = Color(tile),
-    ink = LIGHT_INK, muted = LIGHT_MUTED, line = LIGHT_INK,
-    primary = Color(primary), onPrimary = Color(0xFFFFFFFF), warn = Color(0xFFB3261E),
+// The colour system of Pursio, Stashio's sister app: every light theme sits on the same warm beige and every dark
+// theme on the same charcoal. A theme only changes its main colour and its accent.
+private fun light(ink: Long, muted: Long, primary: Long, acc: Long, ok: Long) = Palette(
+    isDark = false, bg = Color(0xFFF4F3EE), surface = Color(0xFFFFFFFF), tile = Color(0xFFFFFFFF),
+    ink = Color(ink), muted = Color(muted), line = Color(ink),
+    primary = Color(primary), onPrimary = Color(0xFFFFFFFF), warn = Color(0xFFB43A1C),
+    acc = Color(acc), onAcc = Color(0xFFFFFFFF), ok = Color(ok), track = Color(0xFFE4E0D4),
+    snack = Color(ink), onSnack = Color(0xFFFFFFFF),
 )
 
-private fun dark(bg: Long, surface: Long, tile: Long, primary: Long, onPrimary: Long) = Palette(
-    isDark = true, bg = Color(bg), surface = Color(surface), tile = Color(tile),
-    ink = DARK_INK, muted = DARK_MUTED, line = Color(0xFFC9CCD6),
-    primary = Color(primary), onPrimary = Color(onPrimary), warn = Color(0xFFFFB86B),
+private fun dark(primary: Long, acc: Long) = Palette(
+    isDark = true, bg = Color(0xFF121214), surface = Color(0xFF1B1B1E), tile = Color(0xFF1B1B1E),
+    ink = Color(0xFFF2F2F3), muted = Color(0xFF9C9CA4), line = Color(0xFFC9CCD6),
+    primary = Color(primary), onPrimary = Color(0xFF0A0B10), warn = Color(0xFFF5A070),
+    acc = Color(acc), onAcc = Color(0xFF1A0A00), ok = Color(0xFF4FD0A0), track = Color(0xFF2E2E33),
+    snack = Color(0xFF26262A), onSnack = Color(0xFFF2F2F3),
 )
 
 /** The six colour themes. Each has a light and a dark palette, tuned for contrast (see PalettesTest). */
 enum class Accent(val label: String, val light: Palette, val dark: Palette) {
-    OCEAN("Ocean", light(0xFFF3F6FB, 0xFFE1EBFA, 0xFF1E63D6), dark(0xFF0F141C, 0xFF19212D, 0xFF1B2736, 0xFF8DB8FF, 0xFF0B1B33)),
-    MEADOW("Meadow", light(0xFFF3F8F4, 0xFFE0F0E5, 0xFF2E7D4F), dark(0xFF0F1511, 0xFF18221B, 0xFF1B2A20, 0xFF8FD3A9, 0xFF0A2315)),
-    APRICOT("Apricot", light(0xFFFBF6F1, 0xFFFBE8D8, 0xFFB8501A), dark(0xFF17120E, 0xFF241B14, 0xFF2C2118, 0xFFFFB48A, 0xFF3A1A05)),
-    ROSE("Rose", light(0xFFFBF3F6, 0xFFF9E1EA, 0xFFC2306B), dark(0xFF170F13, 0xFF24171D, 0xFF2D1C24, 0xFFFF9EC4, 0xFF3D0A24)),
-    SUNBEAM("Sunbeam", light(0xFFFAF8EE, 0xFFF6EFC9, 0xFF7A5C00), dark(0xFF16140C, 0xFF221F12, 0xFF2A2615, 0xFFF2CB4B, 0xFF2B2200)),
-    GRAPHITE("Graphite", light(0xFFF5F5F6, 0xFFE6E7EA, 0xFF2B2E36), dark(0xFF111113, 0xFF1B1C20, 0xFF222328, 0xFFD5D8E0, 0xFF1A1C22));
+    OCEAN("Porcelain", light(0xFF14161F, 0xFF5B6275, 0xFF2A44E0, 0xFFFF5A36, 0xFF0A7650), dark(0xFF6F86FF, 0xFFFF6B45)),
+    MEADOW("Matcha", light(0xFF14201A, 0xFF5C665D, 0xFF256A30, 0xFFF0701F, 0xFF256A30), dark(0xFF6DB36A, 0xFFF2822E)),
+    APRICOT("Saffron", light(0xFF231710, 0xFF6E5A4C, 0xFFB04607, 0xFFE8590C, 0xFF1E7A46), dark(0xFFF59A4D, 0xFFF2822E)),
+    ROSE("Blush", light(0xFF2B0F1E, 0xFF7A4C62, 0xFFB8104F, 0xFF7B2CBF, 0xFF1E7A46), dark(0xFFFF5FA2, 0xFFB27CF0)),
+    SUNBEAM("Honey", light(0xFF2A2008, 0xFF6F6030, 0xFF8A5F00, 0xFFE2531F, 0xFF1E7A46), dark(0xFFE8B52E, 0xFFF07A3A)),
+    GRAPHITE("Graphite", light(0xFF141414, 0xFF5E5E62, 0xFF1F1F23, 0xFFFF4D2E, 0xFF1E7A46), dark(0xFFE6E6E8, 0xFFFF6B45));
 
     fun palette(isDark: Boolean): Palette = if (isDark) dark else light
 }
@@ -57,32 +67,36 @@ class NoteSwatch(val label: String, val bg: Color, val ink: Color)
 
 /**
  * The per-note background colours. A note stores an index: 0 means "default" (the accent's tile colour),
- * 1..8 are these swatches. Storing an index keeps a note readable when the user changes the theme
+ * 1..9 are these pastel swatches. Storing an index keeps a note readable when the user changes the theme
  * or switches to dark mode.
  */
 object NoteSwatches {
+    private val INK = Color(0xFF14161F)
+    private val PAPER = Color(0xFFF2F2F3)
     private val LIGHT = listOf(
-        NoteSwatch("Blue", Color(0xFFDCF1FF), Color(0xFF0A3A80)),
-        NoteSwatch("Green", Color(0xFFE3F5DC), Color(0xFF1C4A12)),
-        NoteSwatch("Orange", Color(0xFFFFE9D6), Color(0xFF7A3A0A)),
-        NoteSwatch("Pink", Color(0xFFFBE0EC), Color(0xFF7A1745)),
-        NoteSwatch("Yellow", Color(0xFFFFF3C4), Color(0xFF5E4A00)),
-        NoteSwatch("Lilac", Color(0xFFE9E4FA), Color(0xFF3B2A7A)),
-        NoteSwatch("Mint", Color(0xFFD5F3EE), Color(0xFF0B4A44)),
-        NoteSwatch("Stone", Color(0xFFE7E7E2), Color(0xFF2C2D31)),
+        NoteSwatch("Sky", Color(0xFFD8EBFF), INK),
+        NoteSwatch("Mint", Color(0xFFD6F2DF), INK),
+        NoteSwatch("Peach", Color(0xFFFFDFD0), INK),
+        NoteSwatch("Pink", Color(0xFFFBDDE9), INK),
+        NoteSwatch("Butter", Color(0xFFFFF0B8), INK),
+        NoteSwatch("Lilac", Color(0xFFE9E0FB), INK),
+        NoteSwatch("Aqua", Color(0xFFD0F0EE), INK),
+        NoteSwatch("Sand", Color(0xFFEFE5D8), INK),
+        NoteSwatch("Sage", Color(0xFFE6ECD2), INK),
     )
     private val DARK = listOf(
-        NoteSwatch("Blue", Color(0xFF1F2F3D), Color(0xFFBFE3FF)),
-        NoteSwatch("Green", Color(0xFF243628), Color(0xFFC8EBC0)),
-        NoteSwatch("Orange", Color(0xFF3A2C22), Color(0xFFFFD3AE)),
-        NoteSwatch("Pink", Color(0xFF3A2535), Color(0xFFFFC4DD)),
-        NoteSwatch("Yellow", Color(0xFF38341D), Color(0xFFFFEB9C)),
-        NoteSwatch("Lilac", Color(0xFF2D2845), Color(0xFFD6CCFF)),
-        NoteSwatch("Mint", Color(0xFF1D3835), Color(0xFFBDEFE8)),
-        NoteSwatch("Stone", Color(0xFF26272D), Color(0xFFD9DBE2)),
+        NoteSwatch("Sky", Color(0xFF1E3146), PAPER),
+        NoteSwatch("Mint", Color(0xFF1F3A2A), PAPER),
+        NoteSwatch("Peach", Color(0xFF412B24), PAPER),
+        NoteSwatch("Pink", Color(0xFF432A36), PAPER),
+        NoteSwatch("Butter", Color(0xFF3D3519), PAPER),
+        NoteSwatch("Lilac", Color(0xFF2F2846), PAPER),
+        NoteSwatch("Aqua", Color(0xFF1A3A39), PAPER),
+        NoteSwatch("Sand", Color(0xFF363029), PAPER),
+        NoteSwatch("Sage", Color(0xFF30361F), PAPER),
     )
 
-    const val COUNT = 9 // default + 8
+    const val COUNT = 10 // default + 9
 
     /** Footers and previews are drawn at this share of the ink so they read as secondary and still pass contrast. */
     const val SECONDARY_ALPHA = 0.85f

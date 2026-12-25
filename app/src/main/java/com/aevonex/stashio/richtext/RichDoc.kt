@@ -4,7 +4,7 @@ package com.aevonex.stashio.richtext
 /**
  * Rich text for notes, with no dependencies: plain text plus style ranges and per-line kinds.
  *
- * The note body is stored as a small Markdown subset (`**bold**`, `*italic*`, `~~strike~~`, `# ` and `## `
+ * The note body is stored as a small Markdown subset (`**bold**`, `*italic*`, `~~strike~~`, `# `, `## ` and `### `
  * headings, `- ` bullets, `1. ` numbers), so exports and backups stay readable anywhere. While editing,
  * list markers are literal text in the buffer ("• " and "1. "), so the cursor math stays plain; headings
  * are stored per line without a marker. [RichDoc] is immutable: every edit returns a new document.
@@ -14,7 +14,7 @@ enum class InlineStyle { BOLD, ITALIC, STRIKE }
 
 data class Span(val style: InlineStyle, val start: Int, val end: Int)
 
-enum class LineType { BODY, H1, H2, BULLET, NUMBERED }
+enum class LineType { BODY, H1, H2, H3, BULLET, NUMBERED }
 
 /** A document after an edit, with where the selection should be. */
 data class Edit(val doc: RichDoc, val selStart: Int, val selEnd: Int = selStart)
@@ -25,7 +25,7 @@ private val NUMBER_PREFIX = Regex("^(\\d+)\\. ")
 class RichDoc private constructor(
     val text: String,
     val spans: List<Span>,
-    /** One entry per line: 0 body, 1 heading 1, 2 heading 2. */
+    /** One entry per line: 0 body, 1 to 3 the heading level. */
     val headings: List<Int>,
 ) {
     private val starts: IntArray = IntArray(headings.size).also { arr ->
@@ -52,7 +52,7 @@ class RichDoc private constructor(
     }
 
     fun lineType(line: Int): LineType {
-        when (headings[line]) { 1 -> return LineType.H1; 2 -> return LineType.H2 }
+        when (headings[line]) { 1 -> return LineType.H1; 2 -> return LineType.H2; 3 -> return LineType.H3 }
         val t = lineText(line)
         return when {
             t.startsWith(BULLET_PREFIX) -> LineType.BULLET
@@ -209,11 +209,21 @@ class RichDoc private constructor(
                 s0 = shift(s0, ls, ls + old, prefix.length, oldDoc)
                 s1 = shift(s1, ls, ls + old, prefix.length, oldDoc)
             }
-            val level = when (target) { LineType.H1 -> 1; LineType.H2 -> 2; else -> 0 }
+            val level = when (target) { LineType.H1 -> 1; LineType.H2 -> 2; LineType.H3 -> 3; else -> 0 }
             doc = doc.withHeading(line, level)
         }
         val r = doc.renumbered(s0, s1)
         return Edit(r.doc, r.selStart, r.selEnd)
+    }
+
+    /** "Normal" text size: drops the heading of every selected line and leaves bullets and numbers as they are. */
+    fun clearHeadings(selStart: Int, selEnd: Int): Edit {
+        val a = minOf(selStart, selEnd)
+        var b = maxOf(selStart, selEnd)
+        if (b > a && b == lineStart(lineOf(b))) b--
+        var doc = this
+        for (line in lineOf(a)..lineOf(b)) doc = doc.withHeading(line, 0)
+        return Edit(doc, selStart, selEnd)
     }
 
     private fun shift(p: Int, start: Int, end: Int, insertLen: Int, @Suppress("UNUSED_PARAMETER") before: RichDoc): Int = when {
@@ -262,6 +272,7 @@ class RichDoc private constructor(
             when (type) {
                 LineType.H1 -> out.append("# ")
                 LineType.H2 -> out.append("## ")
+                LineType.H3 -> out.append("### ")
                 LineType.BULLET -> out.append("- ")
                 LineType.NUMBERED -> out.append(NUMBER_PREFIX.find(lineText(line))!!.value)
                 LineType.BODY -> {}
@@ -319,7 +330,7 @@ class RichDoc private constructor(
 
         fun create(text: String, spans: List<Span>, headings: List<Int>): RichDoc {
             val lines = text.count { it == '\n' } + 1
-            val h = List(lines) { headings.getOrElse(it) { 0 }.coerceIn(0, 2) }
+            val h = List(lines) { headings.getOrElse(it) { 0 }.coerceIn(0, 3) }
             return RichDoc(text, normalize(spans, text.length), h)
         }
 
@@ -334,6 +345,7 @@ class RichDoc private constructor(
                 var body = raw
                 var heading = 0
                 when {
+                    body.startsWith("### ") -> { heading = 3; body = body.substring(4) }
                     body.startsWith("## ") -> { heading = 2; body = body.substring(3) }
                     body.startsWith("# ") -> { heading = 1; body = body.substring(2) }
                     body.startsWith("- ") -> { text.append(BULLET_PREFIX); body = body.substring(2) }

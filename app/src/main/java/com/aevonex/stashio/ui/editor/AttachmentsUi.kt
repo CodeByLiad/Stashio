@@ -73,13 +73,17 @@ private fun formatSize(b: Long): String = when {
 }
 
 @Composable
-private fun Thumb(repo: NoteRepository, a: AttachmentEntity, size: Int, modifier: Modifier) {
-    var bmp by remember(a.id) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(a.id) {
-        bmp = withContext(Dispatchers.IO) { runCatching { decodeScaled(repo.attachmentBytes(a.id), size) }.getOrNull() }
+private fun Thumb(repo: NoteRepository, a: AttachmentEntity, size: Int, modifier: Modifier) = PictureThumb(repo, a.id, a.name, size, modifier)
+
+/** One encrypted picture, decrypted and scaled down for showing. Nothing decrypted is written to disk. */
+@Composable
+internal fun PictureThumb(repo: NoteRepository, id: String, name: String?, size: Int, modifier: Modifier) {
+    var bmp by remember(id) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(id) {
+        bmp = withContext(Dispatchers.IO) { runCatching { decodeScaled(repo.attachmentBytes(id), size) }.getOrNull() }
     }
     val b = bmp
-    if (b != null) Image(b.asImageBitmap(), a.name, modifier, contentScale = ContentScale.Crop)
+    if (b != null) Image(b.asImageBitmap(), name, modifier, contentScale = ContentScale.Crop)
     else Box(modifier.background(Color(0x22000000)))
 }
 

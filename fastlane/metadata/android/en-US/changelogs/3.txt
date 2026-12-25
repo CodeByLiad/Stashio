@@ -1,0 +1,1 @@
+New look with card-style notes and pastel note colours. Headings H1, H2 and H3. Undo and redo in the note editor. New layout for tabs and editors. Fix: typing a title in a new note could leave a duplicate behind.

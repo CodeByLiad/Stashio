@@ -2,6 +2,13 @@
 package com.aevonex.stashio.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.ui.draw.clip
+import com.aevonex.stashio.ui.components.CardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -20,7 +27,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Checkbox
@@ -28,7 +34,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +72,7 @@ fun ChecklistScreen(
     onChange: (title: String, items: List<ChecklistInput>) -> Unit,
     onClose: (title: String, items: List<ChecklistInput>) -> Unit,
     onColorClick: () -> Unit, onCategoriesClick: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
     val p = LocalPalette.current
     val (bg, ink) = NoteSwatches.resolve(color, p)
@@ -87,33 +93,42 @@ fun ChecklistScreen(
     BackHandler { onClose(title.trim(), items()) }
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onClose(title.trim(), items()) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Save and go back", tint = ink) }
-            Text("", Modifier.weight(1f))
-            TextButton(onClick = onCategoriesClick) { Text("Categories", color = ink) }
-            TextButton(onClick = onColorClick) { Text("Colour", color = ink) }
+        EditorBar("Save and go back", ink, { onClose(title.trim(), items()) }) {
+            actions()
+            EditorAction(Icons.Rounded.Palette, "Colour", ink, onColorClick)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).windowInsetsPadding(WindowInsets.ime)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).windowInsetsPadding(WindowInsets.ime)) {
             BasicTextField(
                 value = title, onValueChange = { title = it.replace("\n", " ") },
-                textStyle = TextStyle(color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(ink), singleLine = true,
+                textStyle = TextStyle(color = ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold), cursorBrush = SolidColor(ink), singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(titleFocus).padding(start = 8.dp, bottom = 12.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { focusId = rows.first().id }),
-                decorationBox = { inner -> if (title.isEmpty()) Text("Title", color = ink.copy(alpha = 0.55f), fontSize = 24.sp, fontWeight = FontWeight.Bold); inner() },
+                decorationBox = { inner -> if (title.isEmpty()) Text("Title", color = ink.copy(alpha = 0.55f), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold); inner() },
             )
-            rows.forEachIndexed { i, r ->
+            val total = items().size
+            val done = items().count { it.checked }
+            if (total > 0) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.12f))) {
+                    Box(Modifier.fillMaxWidth(done.toFloat() / total).fillMaxHeight().background(p.ok))
+                }
+                Text("$done of $total done", color = ink.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 12.dp))
+            }
+
+            @Composable
+            fun ItemRow(r: Row) {
                 androidx.compose.runtime.key(r.id) {
                     val focus = remember { FocusRequester() }
                     LaunchedEffect(focusId) { if (focusId == r.id) { focus.requestFocus(); focusId = -2L } }
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(r.checked, { r.checked = it }, colors = CheckboxDefaults.colors(checkedColor = ink, checkmarkColor = bg, uncheckedColor = ink.copy(alpha = 0.7f)))
+                        Checkbox(r.checked, { r.checked = it }, colors = CheckboxDefaults.colors(checkedColor = p.primary, checkmarkColor = p.onPrimary, uncheckedColor = ink.copy(alpha = 0.6f)))
                         BasicTextField(
                             value = r.text, onValueChange = { r.text = it.replace("\n", " ") },
-                            textStyle = TextStyle(color = if (r.checked) ink.copy(alpha = 0.55f) else ink, fontSize = 17.sp, textDecoration = if (r.checked) TextDecoration.LineThrough else null),
+                            textStyle = TextStyle(color = if (r.checked) ink.copy(alpha = 0.6f) else ink, fontSize = 16.sp, textDecoration = if (r.checked) TextDecoration.LineThrough else null),
                             cursorBrush = SolidColor(ink), singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                            keyboardActions = KeyboardActions(onNext = { if (r.text.isNotBlank()) addAfter(i) }),
+                            keyboardActions = KeyboardActions(onNext = { if (r.text.isNotBlank()) addAfter(rows.indexOf(r)) }),
                             modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 10.dp),
+                            decorationBox = { inner -> if (r.text.isEmpty()) Text("List item", color = ink.copy(alpha = 0.55f), fontSize = 16.sp); inner() },
                         )
                         IconButton(onClick = { rows.remove(r); if (rows.isEmpty()) { val n = Row(nextId++, "", false); rows.add(n) } }) {
                             Icon(Icons.Filled.Close, contentDescription = "Remove item", tint = ink.copy(alpha = 0.6f))
@@ -121,9 +136,19 @@ fun ChecklistScreen(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { addAfter(rows.lastIndex) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = ink.copy(alpha = 0.7f))
-                Text("Add item", color = ink.copy(alpha = 0.7f), fontSize = 17.sp, modifier = Modifier.padding(start = 16.dp))
+            val card = Modifier.fillMaxWidth().clip(CardShape).background(p.surface.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 8.dp)
+            // Open items on top, finished ones in their own card underneath. The stored order does not change.
+            Column(card) {
+                rows.filter { !it.checked }.forEach { ItemRow(it) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { addAfter(rows.lastIndex) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = p.primary)
+                    Text("Add item", color = p.primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp))
+                }
+            }
+            val finished = rows.filter { it.checked }
+            if (finished.isNotEmpty()) {
+                Text("Done", color = ink.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 8.dp))
+                Column(card) { finished.forEach { ItemRow(it) } }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.heightIn(min = 48.dp))
         }

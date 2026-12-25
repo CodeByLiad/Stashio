@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stashio in the Pursio style (mockup)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 14px/1.45 Roboto, "Segoe UI", system-ui, sans-serif; background: #dcdbd5; color: #14161f; padding: 24px; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 28px; }
+  h1 { font-size: 20px; margin-right: auto; }
+  .seg { display: flex; background: #fff; border-radius: 12px; padding: 4px; gap: 2px; }
+  .seg button { border: 0; background: transparent; font-family: inherit; font-size: 13px; font-weight: 500; padding: 8px 12px; border-radius: 9px; cursor: pointer; color: #5b6275; }
+  .seg button[aria-pressed="true"] { background: #14161f; color: #fff; }
+  .grid { display: flex; flex-wrap: wrap; gap: 36px 30px; }
+  figure { width: 360px; }
+  figcaption { font-weight: 600; margin-bottom: 14px; }
+  figcaption span { display: block; font-weight: 400; font-size: 12px; color: #4b4f5c; min-height: 36px; }
+
+  .phone { width: 360px; height: 780px; border-radius: 38px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 7px #111216, 0 20px 44px rgba(0,0,0,.22); font-variant-numeric: tabular-nums; }
+  .status { position: absolute; inset: 0 0 auto 0; height: 34px; display: flex; justify-content: space-between; align-items: center; padding: 2px 24px 0; font-size: 12px; font-weight: 600; z-index: 3; }
+  .status svg { width: 46px; height: 12px; fill: currentColor; }
+  .body { position: absolute; inset: 34px 0 0 0; overflow-y: auto; padding-bottom: 112px; scrollbar-width: none; }
+  .ic { width: 22px; height: 22px; fill: currentColor; flex: none; }
+
+  .bar { height: 68px; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+  .bar h2 { font-size: 26px; font-weight: 700; margin-right: auto; letter-spacing: -.4px; }
+  .bar h2.sm { font-size: 19px; font-weight: 600; letter-spacing: 0; }
+  .who { display: flex; gap: 12px; align-items: center; margin-right: auto; }
+  .who small { display: block; font-size: 12px; color: var(--mut); line-height: 16px; }
+  .who b { display: block; font-size: 17px; font-weight: 700; line-height: 22px; }
+  .logo { width: 44px; height: 44px; border-radius: 15px; background: var(--pri); color: var(--onpri); display: grid; place-items: center; }
+  .sq { width: 46px; height: 46px; border-radius: 14px; background: var(--surf); display: grid; place-items: center; flex: none; }
+  .sq.flat { background: transparent; }
+  .sq .ic { width: 21px; height: 21px; }
+
+  .hero { padding: 6px 24px 0; }
+  .hero .cap { color: var(--mut); font-size: 14px; }
+  .hero > b { display: block; font-size: 54px; line-height: 60px; font-weight: 800; letter-spacing: -2px; }
+  .hero > b em { font-style: normal; font-size: 24px; font-weight: 700; letter-spacing: -.5px; margin-left: 8px; }
+  .state { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 14px; }
+  .state .ic { width: 17px; height: 17px; }
+  .state.warn { color: var(--warn); }
+  .state.ok { color: var(--ok); }
+  .meter { display: flex; gap: 3px; height: 14px; margin: 16px 0 10px; }
+  .meter i { border-radius: 4px; background: var(--h); }
+  .legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+  .legend span { display: flex; gap: 5px; align-items: center; }
+  .legend i { width: 8px; height: 8px; border-radius: 3px; background: var(--h); }
+  .legend b { color: var(--ink); font-weight: 600; }
+
+  .snack { margin: 18px 20px 0; background: var(--snack); color: var(--snacktx); border-radius: 16px; padding: 12px 12px 12px 16px; display: flex; gap: 12px; align-items: center; }
+  .snack div { margin-right: auto; font-size: 14px; font-weight: 600; line-height: 19px; }
+  .snack small { display: block; font-weight: 400; font-size: 12px; opacity: .72; }
+  .snack a { background: var(--acc); color: var(--onacc); font-weight: 700; font-size: 13px; border-radius: 10px; padding: 9px 13px; white-space: nowrap; }
+  .search { margin: 16px 20px 10px; height: 50px; border-radius: 16px; background: var(--surf); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--mut); }
+  .chips { display: flex; gap: 8px; padding: 0 20px; overflow: hidden; white-space: nowrap; }
+  .chip { border-radius: 12px; background: var(--surf); padding: 8px 14px; font-size: 13px; font-weight: 500; line-height: 19px; }
+  .chip.on { background: var(--pri); color: var(--onpri); font-weight: 600; }
+
+  .label { display: flex; justify-content: space-between; align-items: baseline; padding: 20px 24px 8px; color: var(--mut); font-weight: 600; font-size: 13px; }
+  .label a { color: var(--pri); }
+  .group { margin: 0 20px; background: var(--surf); border-radius: 22px; padding: 4px 0; }
+  .row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; }
+  .row .txt { min-width: 0; flex: 1; }
+  .row strong { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row small { display: block; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .meta { display: grid; justify-items: end; gap: 5px; flex: none; font-size: 11px; color: var(--mut); }
+  .tag { font-size: 11px; font-weight: 500; background: var(--bg); border-radius: 7px; padding: 3px 7px; display: flex; gap: 4px; align-items: center; }
+  .tag .ic { width: 11px; height: 11px; }
+  .dots { letter-spacing: 2px; font-size: 13px; }
+  .bub { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--h) var(--tint), transparent); color: color-mix(in srgb, var(--h) var(--ink-mix), #000); flex: none; }
+  .bub.plain { width: 40px; height: 40px; background: var(--bg); color: var(--pri); border-radius: 13px; }
+
+  .nav { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 10px; align-items: center; z-index: 2; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; background: linear-gradient(transparent, var(--bg) 78%); pointer-events: none; }
+  .pill { flex: 1; display: flex; background: var(--surf); border-radius: 30px; padding: 6px; gap: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.13); }
+  .pill span { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 6px 0; font-size: 11px; font-weight: 500; color: var(--mut); border-radius: 24px; }
+  .pill span.on { color: var(--pri); font-weight: 700; background: color-mix(in srgb, var(--pri) 11%, transparent); }
+  .fab { width: 62px; height: 62px; border-radius: 20px; background: var(--acc); color: var(--onacc); display: grid; place-items: center; box-shadow: 0 8px 24px color-mix(in srgb, var(--acc) 35%, transparent); flex: none; }
+  .fab .ic { width: 28px; height: 28px; }
+
+  .scrim { position: absolute; inset: 0; background: rgba(8,8,12,.48); z-index: 4; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 30px 30px 0 0; padding: 10px 20px 22px; z-index: 5; }
+  .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--mut); opacity: .4; margin: 0 auto 16px; }
+  .sheet h3 { font-size: 20px; font-weight: 700; padding: 0 4px; }
+  .sheet p { font-size: 12px; color: var(--mut); padding: 0 4px 14px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--surf); border-radius: 20px; padding: 14px; display: grid; gap: 12px; }
+  .tile b { font-size: 14px; font-weight: 600; line-height: 18px; }
+  .tile small { display: block; font-weight: 400; font-size: 11px; color: var(--mut); margin-top: 2px; }
+
+  .card { margin: 0 20px 12px; background: var(--surf); border-radius: 22px; padding: 16px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .head .txt { flex: 1; min-width: 0; }
+  .head .txt b { display: block; font-size: 16px; font-weight: 700; }
+  .head .txt small { display: block; font-size: 12px; color: var(--mut); }
+  .eye { width: 46px; height: 46px; border-radius: 14px; background: color-mix(in srgb, var(--pri) 12%, transparent); color: var(--pri); display: grid; place-items: center; flex: none; }
+  .words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .word { background: var(--bg); border-radius: 12px; padding: 11px 6px 11px 9px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
+  .word u { text-decoration: none; font-size: 10px; color: var(--mut); width: 13px; }
+  .word i { font-style: normal; filter: blur(5px); user-select: none; font-weight: 500; }
+  .valid { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 600; }
+  .valid .ic { width: 13px; height: 13px; }
+  .note-warn { display: flex; gap: 12px; align-items: flex-start; font-size: 13px; line-height: 19px; }
+  .note-warn .ic { color: var(--warn); width: 20px; height: 20px; }
+  .kv { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; }
+  .kv span { color: var(--mut); }
+
+  .btn { height: 52px; border-radius: 16px; background: var(--pri); color: var(--onpri); display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .btn .ic { width: 19px; height: 19px; }
+  .btn.tonal { background: color-mix(in srgb, var(--pri) 13%, transparent); color: var(--pri); }
+  .foot { position: absolute; left: 20px; right: 20px; bottom: 18px; display: grid; gap: 10px; }
+  .foot.two { grid-template-columns: 1fr 1.4fr; }
+
+  .title { font-size: 26px; font-weight: 800; letter-spacing: -.5px; line-height: 32px; }
+  .progress { height: 8px; border-radius: 4px; background: var(--line); margin: 12px 0 6px; }
+  .progress i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--ok); }
+  .check { display: flex; gap: 12px; align-items: center; padding: 11px 0; font-size: 15px; }
+  .box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid color-mix(in srgb, var(--mut) 70%, transparent); display: grid; place-items: center; flex: none; }
+  .box.on { background: var(--pri); border-color: var(--pri); color: var(--onpri); }
+  .box .ic { width: 16px; height: 16px; }
+  .done { color: var(--mut); text-decoration: line-through; }
+  .add { color: var(--pri); font-weight: 600; }
+  .prose { font-size: 16px; line-height: 27px; }
+  .prose ul { padding-left: 20px; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .photo { height: 104px; border-radius: 16px; overflow: hidden; position: relative; }
+  .photo svg { width: 100%; height: 100%; display: block; }
+  .tools { position: absolute; left: 14px; right: 14px; bottom: 16px; background: var(--surf); border-radius: 20px; display: flex; justify-content: space-between; padding: 7px; box-shadow: 0 8px 24px rgba(0,0,0,.13); }
+  .tools span { width: 44px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-weight: 700; font-size: 17px; }
+  .tools span.on { background: var(--pri); color: var(--onpri); }
+
+  .lock { text-align: center; padding: 84px 32px 0; }
+  .mark { width: 92px; height: 92px; border-radius: 30px; background: var(--pri); color: var(--onpri); display: grid; place-items: center; margin: 0 auto 22px; }
+  .mark svg { width: 56px; height: 56px; }
+  .lock h2 { font-size: 27px; font-weight: 800; letter-spacing: -.5px; }
+  .lock p { color: var(--mut); margin-top: 4px; }
+  .field { height: 56px; border-radius: 16px; background: var(--surf); display: flex; align-items: center; padding: 0 16px; gap: 12px; color: var(--mut); border: 2px solid var(--pri); }
+  .field b { color: var(--ink); letter-spacing: 3px; margin-right: auto; }
+  .bio { display: grid; justify-items: center; gap: 8px; margin-top: 26px; color: var(--pri); font-weight: 600; font-size: 13px; }
+  .bio span { width: 64px; height: 64px; border-radius: 22px; background: var(--surf); display: grid; place-items: center; }
+  .bio .ic { width: 34px; height: 34px; }
+  .masonry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; align-items: start; }
+  .col { display: grid; gap: 10px; min-width: 0; }
+  .nc { background: var(--surf); border-radius: 20px; overflow: hidden; }
+  .nc .in { padding: 14px; display: grid; gap: 8px; }
+  .nc h4 { font-size: 15px; font-weight: 700; line-height: 19px; }
+  .nc p { font-size: 13px; line-height: 19px; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+  .nc .photo { height: 96px; border-radius: 0; }
+  .nc .check { padding: 1px 0; font-size: 13px; gap: 8px; }
+  .nc .box { width: 15px; height: 15px; border-radius: 5px; border-width: 1.500px; }
+  .nc .box .ic { width: 11px; height: 11px; }
+  .nc .foot-line { display: flex; align-items: center; gap: 6px; font-size: 11px; color: color-mix(in srgb, var(--ink) 66%, transparent); margin-top: 2px; }
+  .nc .foot-line .ic { width: 13px; height: 13px; }
+  .nc .foot-line b { font-weight: 600; background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 7px; padding: 2px 8px; margin-right: auto; }
+  .veil { display: grid; gap: 7px; padding: 2px 0; }
+  .veil i { height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .big { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 32px; }
+  .big small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; line-height: 16px; opacity: .7; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 8px; padding-top: 14px; }
+  .sw { display: grid; justify-items: center; gap: 6px; font-size: 11px; color: var(--mut); }
+  .sw i { width: 48px; height: 48px; border-radius: 17px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+  .sw i.on { box-shadow: inset 0 0 0 3px var(--pri); color: var(--ink); }
+  .phone.tinted .sq { background: color-mix(in srgb, var(--surf) 60%, transparent); }
+  .sum { display: flex; justify-content: space-between; align-items: center; }
+  .sum > b { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+  .sum > b em { font-style: normal; font-size: 17px; font-weight: 700; letter-spacing: 0; margin-left: 6px; }
+  .hero .meter { margin: 8px 0; height: 10px; }
+  .snack { margin-top: 12px; }
+  .search { margin-top: 10px; height: 46px; }
+  .label { padding-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stashio in the Pursio style</h1>
+  <div class="seg" id="themes" role="group" aria-label="Colour theme"></div>
+  <div class="seg" id="modes" role="group" aria-label="Light or dark"></div>
+</header>
+<main class="grid" id="grid"></main>
+<script>
+// Material "rounded filled" style icons, the family Pursio uses.
+const I = {
+  note:'M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h10l6-6V5a2 2 0 00-2-2zM8 8h8a1 1 0 010 2H8a1 1 0 010-2zm3 6H8a1 1 0 010-2h3a1 1 0 010 2zm3 5.500V15a1 1 0 011-1h4.500z',
+  list:'M3.300 6.300a1 1 0 011.400 0l.8.8 2.3-2.300a1 1 0 011.400 1.400l-3 3a1 1 0 01-1.400 0L3.300 7.700a1 1 0 010-1.400zM12 6h8a1 1 0 010 2h-8a1 1 0 010-2zm-8.7 9.300a1 1 0 011.4 0l.8.8 2.3-2.300a1 1 0 011.4 1.400l-3 3a1 1 0 01-1.400 0l-1.500-1.500a1 1 0 010-1.400zM12 15h8a1 1 0 010 2h-8a1 1 0 010-2z',
+  wallet:'M5 3h12a2 2 0 012 2v1H5.500a.7.7 0 000 1.400H19a2 2 0 012 2V19a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm11 9.500a1.750 1.750 0 100 3.500 1.750 1.750 0 000-3.500z',
+  key:'M13 10h8a1 1 0 011 1v2a1 1 0 01-1 1h-1v2a1 1 0 01-1 1h-2a1 1 0 01-1-1v-2h-3a6 6 0 110-4zM7 10a2 2 0 100 4 2 2 0 000-4z',
+  codes:'M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm2 4v6h1.500V9zm3 0v6h1V9zm2.500 0v6h2.500V9zm4 0v6h1V9zm2 0v6h.8V9z',
+  lock:'M18 8h-1V6A5 5 0 007 6v2H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V10a2 2 0 00-2-2zm-6 9a2 2 0 110-4 2 2 0 010 4zm3-9H9V6a3 3 0 016 0z',
+  shield:'M12 2L4.6 4.8A1 1 0 004 5.700V11c0 5 3.4 9.700 8 11 4.6-1.300 8-6 8-11V5.700a1 1 0 00-.6-.9z',
+  grid:'M5 3h4a2 2 0 012 2v4a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm10 0h4a2 2 0 012 2v4a2 2 0 01-2 2h-4a2 2 0 01-2-2V5a2 2 0 012-2zM5 13h4a2 2 0 012 2v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4a2 2 0 012-2zm10 0h4a2 2 0 012 2v4a2 2 0 01-2 2h-4a2 2 0 01-2-2v-4a2 2 0 012-2z',
+  search:'M15.500 14h-.8l-.3-.3A6.500 6.500 0 1013.700 14.400l.3.3v.8l5 5 1.500-1.500zm-6 0a4.500 4.500 0 110-9 4.500 4.500 0 010 9z',
+  plus:'M12 4a1.300 1.300 0 011.3 1.300v5.400h5.400a1.300 1.300 0 010 2.600h-5.400v5.400a1.300 1.300 0 01-2.600 0v-5.400H5.300a1.300 1.300 0 010-2.600h5.400V5.300A1.300 1.300 0 0112 4z',
+  back:'M19 11H7.800l4.900-4.900a1 1 0 00-1.400-1.400l-6.600 6.600a1 1 0 000 1.400l6.600 6.600a1 1 0 001.4-1.400L7.800 13H19a1 1 0 000-2z',
+  eye:'M12 5C7 5 2.700 8.100 1 12c1.7 3.900 6 7 11 7s9.300-3.100 11-7c-1.7-3.900-6-7-11-7zm0 11.500a4.500 4.500 0 110-9 4.500 4.500 0 010 9zm0-2.700a1.800 1.800 0 100-3.600 1.800 1.800 0 000 3.600z',
+  chev:'M9.3 6.700a1 1 0 000 1.400l3.9 3.900-3.9 3.900a1 1 0 001.4 1.400l4.6-4.600a1 1 0 000-1.400l-4.6-4.600a1 1 0 00-1.4 0z',
+  check:'M9 16.200l-3.5-3.500a1 1 0 00-1.4 1.400l4.2 4.2a1 1 0 001.4 0l10.6-10.6a1 1 0 00-1.4-1.400z',
+  warn:'M4.500 21h15a1.800 1.800 0 001.6-2.700L13.600 4.900a1.800 1.800 0 00-3.2 0L2.900 18.300A1.800 1.800 0 004.500 21zM11 10h2v4h-2zm0 6h2v2h-2z',
+  cloud:'M19.4 10A7.500 7.500 0 005.4 8 6 6 0 006 20h13a5 5 0 00.4-10zM13 13v4h-2v-4H8.500L12 9.500l3.500 3.500z',
+  box:'M20.500 5.200l-1.400-1.700A1.500 1.500 0 0018 3H6a1.500 1.500 0 00-1.200.5L3.500 5.200A2 2 0 003 6.500V19a2 2 0 002 2h14a2 2 0 002-2V6.500a2 2 0 00-.5-1.300zM12 17.500L6.500 12H10v-2h4v2h3.500zM5.100 5l.8-1h12l.9 1z',
+  trash:'M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6zM18 4h-2.500l-.7-.7A1 1 0 0014.100 3H9.900a1 1 0 00-.7.3l-.7.7H6a1 1 0 000 2h12a1 1 0 000-2z',
+  palette:'M12 2a10 10 0 000 20 2.500 2.500 0 001.9-4.200c-.3-.4-.1-1 .4-1h1.700A6 6 0 0022 11c0-5-4.5-9-10-9zM6.500 13a1.500 1.500 0 110-3 1.500 1.500 0 010 3zm3-4a1.500 1.500 0 110-3 1.500 1.500 0 010 3zm5 0a1.500 1.500 0 110-3 1.500 1.500 0 010 3zm3 4a1.500 1.500 0 110-3 1.500 1.500 0 010 3z',
+  heart:'M13.400 20.300a2 2 0 01-2.800 0C5.500 15.800 2 12.600 2 8.500A5.500 5.500 0 017.500 3c1.7 0 3.4.8 4.500 2.100A6 6 0 0116.500 3 5.500 5.500 0 0122 8.500c0 4.100-3.500 7.300-8.6 11.800z',
+  clip:'M16.500 6v11.500a4.500 4.500 0 01-9 0V5a3 3 0 016 0v10.500a1.500 1.500 0 01-3 0V6H9v9.500a3 3 0 006 0V5a4.500 4.500 0 00-9 0v12.500a6 6 0 0012 0V6z',
+  copy:'M15 1H4a2 2 0 00-2 2v13h2V3h11zm4 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2z',
+  edit:'M3 17.500V21h3.500L17.800 9.700l-3.500-3.500zM20.700 7a1 1 0 000-1.400l-2.300-2.300a1 1 0 00-1.400 0l-1.800 1.800 3.700 3.700z',
+  bell:'M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6v-5c0-3.1-1.6-5.600-4.5-6.300V4a1.500 1.500 0 00-3 0v.7C7.600 5.400 6 7.900 6 11v5l-2 2v1h16v-1z',
+  finger:'M17.800 4.500a.5.5 0 01-.2-.1C15.900 3.500 14.100 3 12 3c-2 0-3.900.5-5.600 1.400a.5.5 0 11-.5-.9A12 12 0 0112 2c2.300 0 4.200.5 6.200 1.600a.5.5 0 01-.4.9zM3.500 9.700a.5.5 0 01-.4-.8c1-1.400 2.200-2.500 3.700-3.300 3.1-1.6 7.2-1.600 10.300 0a10 10 0 013.7 3.3.5.5 0 11-.8.6 9 9 0 00-3.4-3c-2.9-1.500-6.500-1.500-9.400 0a9 9 0 00-3.4 3c-.1.100-.2.200-.3.2zm6.300 12.100a.5.5 0 01-.3-.1c-.9-.9-1.3-1.400-2-2.6-.7-1.200-1-2.700-1-4.3 0-3 2.5-5.400 5.600-5.400s5.6 2.4 5.6 5.400a.5.5 0 01-1 0c0-2.4-2.1-4.400-4.6-4.400s-4.6 2-4.6 4.4c0 1.400.3 2.700.9 3.8.6 1.100 1 1.600 1.8 2.4a.5.5 0 01-.4.8zm7.200-1.9c-1.2 0-2.3-.3-3.1-.9a4.400 4.400 0 01-1.9-3.6.5.5 0 011 0c0 1.100.5 2.200 1.5 2.800.6.400 1.5.700 2.5.7.200 0 .6 0 1-.1a.5.5 0 01.2 1c-.5.1-1 .1-1.2.1zM15 22h-.1c-1.6-.5-2.6-1.100-3.7-2.2a7.200 7.200 0 01-2.2-5.2c0-1.6 1.4-3 3.1-3s3.1 1.300 3.1 3c0 1.100.9 2 2.1 2s2.1-.9 2.1-2c0-3.8-3.3-6.900-7.3-6.900-2.9 0-5.5 1.600-6.6 4.1-.4.9-.6 1.800-.6 2.800 0 .8.1 2 .7 3.6a.5.5 0 11-.9.4c-.5-1.3-.7-2.6-.7-4 0-1.2.2-2.3.7-3.2 1.3-2.8 4.2-4.7 7.5-4.7 4.6 0 8.3 3.5 8.3 7.9 0 1.600-1.4 3-3.100 3s-3.1-1.300-3.1-3c0-1.100-.9-2-2.1-2s-2.1.9-2.1 2c0 1.700.7 3.300 1.9 4.5 1 1 1.900 1.500 3.4 1.9a.5.5 0 01-.1 1z'
+};
+const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+// Stashio's own mark: the folded treasure map with an X.
+const mark = `<svg viewBox="0 0 60 56" width="30" height="28" aria-hidden="true"><path fill="currentColor" d="M2 9l18-6 20 6 18-6v44l-18 6-20-6-18 6z"/><path d="M32 21l12 12M44 21L32 33" stroke="var(--pri)" stroke-width="5" stroke-linecap="round"/></svg>`;
+const H = { note:'#4a6cf7', list:'#2e9d6b', wallet:'#e0762b', key:'#8a63e0', codes:'#1b9c9c', lock:'#d6457c' };
+const PASTEL = { default:['#ffffff','#1b1b1e'], peach:['#ffdfd0','#412b24'], butter:['#fff0b8','#3d3519'], mint:['#d6f2df','#1f3a2a'], sky:['#d8ebff','#1e3146'], lilac:['#e9e0fb','#2f2846'], pink:['#fbdde9','#432a36'], aqua:['#d0f0ee','#1a3a39'], sage:['#e6ecd2','#30361f'], sand:['#efe5d8','#363029'] };
+Object.entries(PASTEL).forEach(([k,[l,d]]) => { const st = document.createElement('style'); st.textContent = `.phone .c-${k},.phone.c-${k}{background:${k==='default'?'var(--surf)':l}} .phone.dark .c-${k},.phone.dark.c-${k}{background:${k==='default'?'var(--surf)':d}}`; document.head.appendChild(st); });
+const card = (colour, body, {title='', tagText='', icons='', top=''}={}) => `<div class="nc c-${colour}">${top}<div class="in">${title?`<h4>${title}</h4>`:''}${body}${tagText||icons?`<div class="foot-line">${tagText?`<b>${tagText}</b>`:'<span style="margin-right:auto"></span>'}${icons}</div>`:''}</div></div>`;
+const cols = (a, b) => `<div class="masonry"><div class="col">${a.join('')}</div><div class="col">${b.join('')}</div></div>`;
+const veil = `<div class="veil"><i style="width:100%"></i><i style="width:78%"></i><i style="width:52%"></i></div>`;
+const mini = (t,d) => `<div class="check"><div class="box${d?' on':''}">${d?icon('check'):''}</div><span class="${d?'done':''}">${t}</span></div>`;
+const photo = (a,b,c) => `<div class="photo"><svg viewBox="0 0 160 104" preserveAspectRatio="xMidYMid slice"><rect width="160" height="104" fill="${a}"/><circle cx="118" cy="28" r="13" fill="#ffe7a8"/><path d="M0 80L45 40l30 28 26-20 59 42v14H0z" fill="${b}"/><path d="M0 96l52-28 40 22 32-14 36 18v10H0z" fill="${c}"/></svg></div>`;
+const status = `<div class="status"><span>9:41</span><svg viewBox="0 0 46 12"><path d="M0 9h2v3H0zM4 7h2v5H4zM8 4h2v8H8zM12 1h2v11h-2zM18 4.500a9 9 0 0112 0L24 11.500z"/><rect x="33" y="1" width="12" height="10" rx="2.500"/></svg></div>`;
+const phone = (inner, extra='') => `<div class="phone">${status}<div class="body">${inner}</div>${extra}</div>`;
+const sq = (n, label, cls='') => `<div class="sq ${cls}" aria-label="${label}">${icon(n)}</div>`;
+const bar = (t, acts='') => `<div class="bar"><h2>${t}</h2>${acts}</div>`;
+const backBar = (t, acts='') => `<div class="bar" style="padding:0 16px 0 10px">${sq('back','Back','flat')}<h2 class="sm">${t}</h2>${acts}</div>`;
+const bub = (t, cls='') => `<div class="bub ${cls}" style="--h:${H[t]}">${icon(t)}</div>`;
+const tag = (n, t) => `<div class="tag">${n?icon(n):''}${t}</div>`;
+const row = (type, title, sub, when='', t='') => `<div class="row">${bub(type)}<div class="txt"><strong>${title}</strong><small>${sub}</small></div><div class="meta">${when?`<span>${when}</span>`:''}${t}</div></div>`;
+const group = (...r) => `<div class="group">${r.join('')}</div>`;
+const label = (t, a='') => `<div class="label"><span>${t}</span><a>${a}</a></div>`;
+const nav = (on, add=true) => `<div class="fade"></div><div class="nav"><div class="pill">${[['note','Notes'],['shield','Secrets'],['grid','More']].map(([i,l])=>`<span class="${l===on?'on':''}">${icon(i)}${l}</span>`).join('')}</div>${add?`<div class="fab" aria-label="New note">${icon('plus')}</div>`:''}</div>`;
+const navRow = (i, t, s) => `<div class="row"><div class="bub plain">${icon(i)}</div><div class="txt"><strong style="font-weight:500">${t}</strong><small>${s}</small></div><div class="meta">${icon('chev')}</div></div>`;
+const chips = a => `<div class="chips">${a.map((c,i)=>`<span class="chip${i?'':' on'}">${c}</span>`).join('')}</div>`;
+const search = `<div class="search">${icon('search')}Search notes</div>`;
+const hidden = '<span class="dots">••••••</span>';
+
+const meter = `<div class="meter">${[['note',2],['list',1],['wallet',2],['codes',1],['lock',1]].map(([t,n])=>`<i style="--h:${H[t]};flex:${n}"></i>`).join('')}</div>
+  <div class="legend">${[['note','Notes',2],['list','Lists',1],['wallet','Wallets',2],['codes','Codes',1],['lock','Locked',1]].map(([t,l,n])=>`<span><i style="--h:${H[t]}"></i>${l} <b>${n}</b></span>`).join('')}</div>`;
+
+const home = phone(
+  `<div class="bar"><div class="who"><div class="logo">${mark}</div><div><small>Good evening</small><b>Your vault</b></div></div>${sq('lock','Lock now')}</div>
+   <div class="hero"><div class="sum"><b>7<em>items</em></b><div class="state warn">${icon('warn')}Never backed up</div></div>${meter}</div>
+   <div class="snack">${icon('cloud')}<div>Make your first backup<small>A lost phone loses everything</small></div><a>Back up</a></div>` +
+  search + chips(['All','Wallets','Codes','Locked','Home','+ New']) +
+  label('Pinned') + cols(
+    [card('butter', mini('Light bulbs') + mini('Stamps') + mini('Coffee beans',1) + '<p>+2 more</p>', {title:'Weekend shopping', tagText:'Home'})],
+    [card('mint', `<div class="big">12<small>words, hidden</small></div>`, {title:'Ledger backup', tagText:'Wallet', icons:icon('lock')})]) +
+  label('Others') + cols(
+    [card('sky', '<p>Train at 7:40, carriage C. Book the tea garden tour before Friday.</p>', {title:'Trip to Sylhet', tagText:'Home', icons:icon('clip'), top:photo('#8fc0d8','#3f7d5a','#2b5c41')}),
+     card('lilac', veil, {title:'Email recovery codes', tagText:'Codes', icons:icon('lock')})],
+    [card('peach', '<p>A fountain pen, the blue one from the shop near the station.</p>', {title:'Gift ideas'}),
+     card('pink', veil, {title:'Bank details', tagText:'Locked', icons:icon('lock')}),
+     card('default', '<p>Call the plumber about the kitchen tap.</p>')]),
+  nav('Notes'));
+
+const secrets = phone(
+  bar('Secrets', sq('lock','Lock now')) +
+  `<div class="card"><div class="head">${`<div class="bub" style="--h:${H.codes}">${icon('shield')}</div>`}<div class="txt"><b>All hidden</b><small>Not shown on lists or in search</small></div></div></div>` +
+  chips(['All','Wallets','Codes','Locked']) +
+  label('Hidden until you open them') + cols(
+    [card('mint', `<div class="big">12<small>words, hidden</small></div>`, {title:'Ledger backup', tagText:'Wallet', icons:icon('lock')}),
+     card('lilac', `<div class="big">6/8<small>codes unused</small></div>`, {title:'Email recovery codes', tagText:'Codes', icons:icon('lock')})],
+    [card('sand', `<div class="big">1<small>key, hidden</small></div>`, {title:'Test wallet key', tagText:'Wallet', icons:icon('lock')}),
+     card('pink', veil, {title:'Bank details', tagText:'Locked', icons:icon('lock')})]),
+  nav('Secrets'));
+
+const TILES = [['note','Note','Text and photos'],['list','Checklist','Tick things off'],['wallet','Recovery phrase','12 to 24 words'],['key','Private key','One secret key'],['codes','Recovery codes','For two-step login'],['lock','Locked note','Own password']];
+const sheet = phone(
+  bar('Stashio', sq('lock','Lock now')) + search + label('Pinned') + cols([card('butter','<p>Light bulbs, stamps</p>',{title:'Weekend shopping'})],[card('mint',veil,{title:'Ledger backup'})]),
+  `<div class="scrim"></div><div class="sheet"><div class="grab"></div><h3>Add to your vault</h3><p>Everything is encrypted as you type.</p><div class="tiles">${TILES.map(([i,l,s])=>`<div class="tile">${bub(i)}<b>${l}<small>${s}</small></b></div>`).join('')}</div></div>`);
+
+const words = Array(11).fill('abandon').concat('about');
+const secret = phone(
+  backBar('Recovery phrase', sq('palette','Colour') + sq('edit','Edit')) +
+  `<div class="card"><div class="head">${bub('wallet')}<div class="txt"><b>Ledger backup</b><small>12 words · <span class="valid">${icon('check')}Valid BIP-39</span></small></div><div class="eye" aria-label="Show words">${icon('eye')}</div></div>
+   <div class="words">${words.map((w,i)=>`<div class="word"><u>${i+1}</u><i>${w}</i></div>`).join('')}</div></div>
+   <div class="card note-warn">${icon('warn')}<div>Anyone with these words can empty the wallet. Never type them into a website or a chat.</div></div>
+   <div class="card"><div class="kv"><span>Category</span>Home</div><div class="kv"><span>Added</span>12 Dec 2026</div></div>`,
+  `<div class="foot two"><div class="btn tonal">${icon('copy')}Copy</div><div class="btn">${icon('eye')}Show words</div></div>`);
+
+const note = phone(
+  backBar('', sq('bell','Remind me') + sq('clip','Attach') + sq('palette','Colour')) +
+  `<div style="padding:0 24px"><div class="title">Trip to Sylhet</div><div style="color:var(--mut);font-size:12px;margin-top:2px">Home · Edited today, 6:12 PM</div>
+   <div class="photos">${photo('#8fc0d8','#3f7d5a','#2b5c41')}${photo('#e9b49a','#8a6d7c','#4f4a63')}</div>
+   <div class="prose">Train at 7:40, carriage C.<br>Book the <b>tea garden</b> tour before Friday.<br><br>Pack:<ul><li>Rain jacket</li><li>Camera charger</li><li>The blue notebook</li></ul></div></div>`,
+  `<div class="tools"><span class="on">B</span><span><i>I</i></span><span><u>U</u></span><span>H</span><span>${icon('list')}</span><span>${icon('clip')}</span></div>`);
+
+const check = (t,d) => `<div class="check"><div class="box${d?' on':''}">${d?icon('check'):''}</div><span class="${d?'done':''}">${t}</span></div>`;
+const checklist = phone(
+  backBar('', sq('bell','Remind me') + sq('clip','Attach') + sq('palette','Colour')) +
+  `<div style="padding:0 24px 14px"><div class="title">Weekend shopping</div><div class="progress"><i></i></div><div style="color:var(--mut);font-size:12px">2 of 5 done</div></div>
+   <div class="card">${check('Light bulbs')}${check('Stamps')}${check('Printer paper')}<div class="check add">${icon('plus')}Add item</div></div>
+   ${label('Done')}<div class="card">${check('Coffee beans',1)}${check('Oat milk',1)}</div>`);
+
+const more = phone(
+  bar('More', sq('lock','Lock now')) +
+  label('Your notes') + group(navRow('cloud','Backup and import','Never backed up'), navRow('box','Archive','0 notes'), navRow('trash','Trash','Empty, items kept 30 days')) +
+  label('This app') + group(navRow('palette','Appearance','Cards, Porcelain'), navRow('lock','Security','Locks as soon as you leave'), navRow('shield','Privacy','Clipboard, disguised icon')) +
+  label('Stashio') + group(navRow('heart','About and donate','Version 1.0.1, free and open source')),
+  nav('More', false));
+
+const unlock = phone(
+  `<div class="lock"><div class="mark">${mark.replace('width="30" height="28"','')}</div><h2>Welcome back</h2><p>Your vault is locked.</p></div>`,
+  `<div style="position:absolute;left:24px;right:24px;top:356px;display:grid;gap:12px"><div class="field"><b>••••••••••</b>${icon('eye')}</div><div class="btn">${icon('lock')}Unlock</div><div class="bio"><span>${icon('finger')}</span>Use fingerprint</div></div>`);
+
+const colourPick = phone(
+  bar('Stashio', sq('lock','Lock now')) + search + label('Pinned') + cols([card('butter','<p>Light bulbs, stamps, printer paper</p>',{title:'Weekend shopping'})],[card('mint',veil,{title:'Ledger backup'})]),
+  `<div class="scrim"></div><div class="sheet"><div class="grab"></div><h3>Note colour</h3><p>Changes this note only.</p><div class="swatches">${Object.keys(PASTEL).map(k=>`<div class="sw"><i class="c-${k}${k==='butter'?' on':''}">${k==='butter'?icon('check'):''}</i>${k[0].toUpperCase()+k.slice(1)}</div>`).join('')}</div></div>`);
+
+const screens = [
+  ['Notes','Keep-style cards in two columns, each in the colour you give the note.', home],
+  ['Note colour','Ten pastel backgrounds, each with a deeper version for dark mode.', colourPick],
+  ['Secrets tab','The same cards, content always hidden.', secrets],
+  ['New note','Bottom sheet with a line under each choice.', sheet],
+  ['Recovery phrase','Numbered words, all blurred, one eye.', secret],
+  ['Note','The page takes the note colour.', note],
+  ['Checklist','Progress bar, finished items moved down.', checklist],
+  ['More','Grouped rows with a caption over each group.', more],
+  ['Unlock','Your map mark, password, fingerprint button.', unlock],
+];
+const tint = (html, c) => html.replace('class="phone"', `class="phone tinted c-${c}"`);
+screens.forEach(x => { if (x[0]==='Note') x[2] = tint(x[2],'sky'); if (x[0]==='Checklist') x[2] = tint(x[2],'butter'); });
+document.getElementById('grid').innerHTML = screens.map(([t,d,h]) => `<figure><figcaption>${t}<span>${d}</span></figcaption>${h}</figure>`).join('');
+
+const THEMES = {
+  Porcelain:[['#14161f','#5b6275','#2a44e0','#ff5a36','#0a7650'],['#6f86ff','#ff6b45']],
+  Matcha:[['#14201a','#5c665d','#256a30','#f0701f','#256a30'],['#6db36a','#f2822e']],
+  Saffron:[['#231710','#6e5a4c','#b04607','#e8590c','#1e7a46'],['#f59a4d','#f2822e']],
+  Blush:[['#2b0f1e','#7a4c62','#b8104f','#7b2cbf','#1e7a46'],['#ff5fa2','#b27cf0']],
+  Honey:[['#2a2008','#6f6030','#8a5f00','#e2531f','#1e7a46'],['#e8b52e','#f07a3a']],
+  Graphite:[['#141414','#5e5e62','#1f1f23','#ff4d2e','#1e7a46'],['#e6e6e8','#ff6b45']],
+};
+let theme = 'Porcelain', dark = false;
+function apply() {
+  const [l, d] = THEMES[theme];
+  const v = dark
+    ? {bg:'#121214',surf:'#1b1b1e',ink:'#f2f2f3',mut:'#9c9ca4',pri:d[0],onpri:'#0a0b10',acc:d[1],onacc:'#1a0a00',ok:'#4fd0a0',warn:'#f5a070',line:'#2e2e33',snack:'#26262a',snacktx:'#f2f2f3',tint:'24%','ink-mix':'100%'}
+    : {bg:'#f4f3ee',surf:'#ffffff',ink:l[0],mut:l[1],pri:l[2],onpri:'#fff',acc:l[3],onacc:'#fff',ok:l[4],warn:'#b43a1c',line:'#e4e0d4',snack:l[0],snacktx:'#fff',tint:'13%','ink-mix':'72%'};
+  document.querySelectorAll('.phone').forEach(p => p.classList.toggle('dark', dark));
+  document.querySelectorAll('.phone').forEach(p => Object.entries(v).forEach(([k,x]) => p.style.setProperty('--'+k, x)));
+  press('themes', theme); press('modes', dark ? 'Dark' : 'Light');
+}
+const press = (id, val) => document.querySelectorAll('#'+id+' button').forEach(b => b.setAttribute('aria-pressed', b.textContent === val));
+function seg(id, names, set) {
+  const el = document.getElementById(id);
+  names.forEach(n => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { set(n); apply(); }; el.appendChild(b); });
+}
+seg('themes', Object.keys(THEMES), n => theme = n);
+seg('modes', ['Light','Dark'], n => dark = n === 'Dark');
+apply();
+</script>
+</body>
+</html>

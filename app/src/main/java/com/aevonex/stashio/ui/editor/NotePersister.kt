@@ -6,8 +6,10 @@ import com.aevonex.stashio.data.NoteDetails
 import com.aevonex.stashio.data.NoteRepository
 import com.aevonex.stashio.data.NoteType
 import com.aevonex.stashio.richtext.RichDoc
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** What the editor holds at one moment. */
 data class NoteSnapshot(val title: String, val markdown: String, val color: Int, val labelIds: Set<String>, val fields: String = "", val items: List<ChecklistInput> = emptyList()) {
@@ -26,12 +28,16 @@ class NotePersister(private val repo: NoteRepository, existing: NoteDetails?, pr
     }
     private val lock = Mutex()
 
-    suspend fun save(s: NoteSnapshot) = lock.withLock {
+    // Autosave is cancelled by the next keystroke. A write that has started must still finish and record its id,
+    // or the next save would create the same note a second time.
+    suspend fun save(s: NoteSnapshot) = lock.withLock { withContext(NonCancellable) { write(s) } }
+
+    private suspend fun write(s: NoteSnapshot) {
         val before = last
-        if (s == before) return@withLock
+        if (s == before) return
         var id = noteId
         if (id == null) {
-            if (s.isBlank) return@withLock
+            if (s.isBlank) return
             id = repo.create(type, s.title, s.markdown, s.fields, s.color)
             noteId = id
         } else if (before == null || before.title != s.title || before.markdown != s.markdown || before.color != s.color || before.fields != s.fields) {
@@ -48,13 +54,13 @@ class NotePersister(private val repo: NoteRepository, existing: NoteDetails?, pr
     suspend fun ensureCreated(s: NoteSnapshot): String {
         save(s)
         noteId?.let { return it }
-        return lock.withLock {
+        return lock.withLock { withContext(NonCancellable) {
             noteId ?: repo.create(type, s.title, s.markdown, s.fields, s.color).also { id ->
                 noteId = id
                 if (s.labelIds.isNotEmpty()) repo.setNoteLabels(id, s.labelIds.toList())
                 if (type == NoteType.CHECKLIST) repo.setChecklist(id, s.items)
                 last = s
             }
-        }
+        } }
     }
 }

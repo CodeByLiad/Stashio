@@ -7,56 +7,64 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aevonex.stashio.ui.theme.LocalPalette
 import com.aevonex.stashio.ui.theme.NoteSwatches
 
-/** Nine round swatches: "Default" plus the eight note colours. Picking one applies it straight away. */
+/** "Default" plus the nine pastel note colours, named, in a bottom sheet. Picking one applies it straight away. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteColorPicker(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val p = LocalPalette.current
     val names = listOf("Default") + NoteSwatches.swatches(p.isDark).map { it.label }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.surface,
-        title = { Text("Note colour", color = p.ink) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                (0 until NoteSwatches.COUNT).chunked(5).forEach { rowIndexes ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        rowIndexes.forEach { i ->
-                            val (bg, ink) = NoteSwatches.resolve(i, p)
-                            val selected = i == current
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.bg, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column {
+                Text("Note colour", color = p.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Changes this note only.", color = p.muted, fontSize = 13.sp)
+            }
+            (0 until NoteSwatches.COUNT).chunked(5).forEach { rowIndexes ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    rowIndexes.forEach { i ->
+                        val (bg, ink) = NoteSwatches.resolve(i, p)
+                        val selected = i == current
+                        Column(
+                            Modifier.width(60.dp).selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(i) }),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val shape = RoundedCornerShape(17.dp)
                             Box(
-                                Modifier.size(44.dp).clip(CircleShape).background(bg, CircleShape)
-                                    .border(if (selected) 2.5.dp else 1.dp, if (selected) p.primary else p.muted.copy(alpha = 0.5f), CircleShape)
-                                    .semantics { contentDescription = names[i] }
-                                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(i) }),
+                                Modifier.size(52.dp).clip(shape).background(bg)
+                                    .border(if (selected) 3.dp else 1.dp, if (selected) p.primary else p.muted.copy(alpha = 0.3f), shape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = ink)
                             }
+                            Text(names[i], color = p.muted, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = p.primary) } },
-    )
+        }
+    }
 }

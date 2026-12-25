@@ -3,6 +3,17 @@ package com.aevonex.stashio.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Shield
+import com.aevonex.stashio.ui.components.BarIcon
+import com.aevonex.stashio.ui.components.BottomBar
+import com.aevonex.stashio.ui.components.Tab
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,31 +86,34 @@ class HubSummary(
 fun SettingsHub(
     summary: HubSummary,
     onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onPrivacy: () -> Unit, onAbout: () -> Unit,
-    onArchive: () -> Unit, onTrash: () -> Unit, onBack: () -> Unit,
+    onArchive: () -> Unit, onTrash: () -> Unit, onTab: (Tab) -> Unit, onLock: () -> Unit,
 ) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
-        Header("Settings", onBack)
-        GroupCaption("Look")
-        SettingsGroup {
-            SettingsRow("Appearance", onAppearance, "Style, colour, light or dark", Icons.Filled.Create, Hue.Purple, summary.appearance)
-        }
-        GroupCaption("Protection")
-        SettingsGroup {
-            SettingsRow("Security", onSecurity, "Unlock, wrong tries, decoy", Icons.Filled.Lock, Hue.Blue, summary.security)
-            SettingsRow("Privacy", onPrivacy, "Clipboard, disguised icon, screenshots", Icons.Filled.Info, Hue.Teal, divider = true)
+    Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("More", color = p.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            BarIcon(Icons.Rounded.Lock, "Lock now", onLock)
         }
         GroupCaption("Your notes")
         SettingsGroup {
-            if (onBackup != null) SettingsRow("Backup and import", onBackup, "Save, restore, test; bring notes in", Icons.Filled.Refresh, Hue.Green, summary.backup)
-            SettingsRow("Archive", onArchive, "Notes put away, not deleted", Icons.AutoMirrored.Filled.List, Hue.Orange, summary.archive, divider = onBackup != null)
-            SettingsRow("Trash", onTrash, "Deleted notes stay for 30 days", Icons.Filled.Delete, Hue.Rose, summary.trash, divider = true)
+            if (onBackup != null) SettingsRow("Backup and import", onBackup, "Save, restore, test; bring notes in", Icons.Rounded.CloudUpload, value = summary.backup)
+            SettingsRow("Archive", onArchive, "Notes put away, not deleted", Icons.Rounded.Archive, value = summary.archive, divider = onBackup != null)
+            SettingsRow("Trash", onTrash, "Deleted notes stay for 30 days", Icons.Rounded.Delete, value = summary.trash, divider = true)
+        }
+        GroupCaption("This app")
+        SettingsGroup {
+            SettingsRow("Appearance", onAppearance, "Style, colour, light or dark", Icons.Rounded.Palette, value = summary.appearance)
+            SettingsRow("Security", onSecurity, "Unlock, wrong tries, decoy", Icons.Rounded.Lock, value = summary.security, divider = true)
+            SettingsRow("Privacy", onPrivacy, "Clipboard, disguised icon, screenshots", Icons.Rounded.Shield, divider = true)
         }
         GroupCaption("Stashio")
         SettingsGroup {
-            SettingsRow("About and donate", onAbout, "Privacy promise, ways to support", Icons.Filled.Favorite, Hue.Rose, summary.version)
+            SettingsRow("About and donate", onAbout, "Privacy promise, ways to support", Icons.Rounded.Favorite, value = summary.version)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(108.dp))
+    }
+    BottomBar(Tab.MORE, onTab, Modifier.align(Alignment.BottomCenter))
     }
 }
 

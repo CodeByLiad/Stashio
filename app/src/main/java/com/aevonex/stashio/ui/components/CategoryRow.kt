@@ -44,12 +44,12 @@ fun CategoryRow(
     categories: List<String>,
     selected: NoteFilter,
     onSelect: (NoteFilter) -> Unit,
-    onNew: () -> Unit,
+    onNew: (() -> Unit)?,
     onLongPressCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val filters = NoteFilter.builtIn + categories.map { NoteFilter.Category(it) }
-    LazyRow(modifier, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(modifier, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(filters, key = { it.label.lowercase() }) { f ->
             Chip(
                 label = f.label, selected = f == selected,
@@ -57,7 +57,7 @@ fun CategoryRow(
                 onLongClick = if (f is NoteFilter.Category) ({ onLongPressCategory(f.name) }) else null,
             )
         }
-        item(key = "new") {
+        if (onNew != null) item(key = "new") {
             Row(
                 Modifier.chipLook(false).combinedClickable(onClick = onNew).semantics { contentDescription = "New category"; role = Role.Button }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -75,6 +75,7 @@ private fun Modifier.chipLook(selected: Boolean): Modifier {
     val p = LocalPalette.current
     val style = LocalStyle.current
     val shape = when (style) {
+        StashioStyle.CARDS -> RoundedCornerShape(12.dp)
         StashioStyle.TONAL -> RoundedCornerShape(10.dp)
         StashioStyle.MOSAIC -> RoundedCornerShape(16.dp)
         else -> RoundedCornerShape(50)
