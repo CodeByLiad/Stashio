@@ -60,6 +60,7 @@ import com.aevonex.stashio.lock.LockPolicy
 import com.aevonex.stashio.lock.PasswordRules
 import com.aevonex.stashio.lock.UnlockResult
 import com.aevonex.stashio.lock.VaultSession
+import com.aevonex.stashio.ui.components.EyeButton
 import com.aevonex.stashio.ui.components.KeyholeMark
 import com.aevonex.stashio.ui.components.MarkBadge
 import com.aevonex.stashio.ui.theme.LocalPalette
@@ -67,10 +68,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-private fun PasswordField(label: String, value: String, onChange: (String) -> Unit, show: Boolean, enabled: Boolean, imeAction: ImeAction, onDone: () -> Unit) {
+private fun PasswordField(label: String, value: String, onChange: (String) -> Unit, show: Boolean, onToggleShow: () -> Unit, enabled: Boolean, imeAction: ImeAction, onDone: () -> Unit) {
     val p = LocalPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .background(p.surface, RoundedCornerShape(14.dp))
+                .border(1.dp, p.muted.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         BasicTextField(
             value = value, onValueChange = onChange, enabled = enabled, singleLine = true,
             textStyle = TextStyle(color = p.ink, fontSize = 18.sp),
@@ -78,12 +86,10 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
             visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onDone = { onDone() }, onNext = { onDone() }),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .background(p.surface, RoundedCornerShape(14.dp))
-                .border(1.dp, p.muted.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-                .semantics { contentDescription = label },
+            modifier = Modifier.weight(1f).padding(vertical = 16.dp).semantics { contentDescription = label },
         )
+        EyeButton(show, p.muted, onToggleShow, what = "password")
+        }
     }
 }
 
@@ -97,15 +103,6 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (enabled) p.onPrimary else p.ink.copy(alpha = 0.6f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
-}
-
-@Composable
-private fun ShowToggle(show: Boolean, onToggle: () -> Unit) {
-    val p = LocalPalette.current
-    Text(
-        if (show) "Hide password" else "Show password", color = p.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 14.dp),
-    )
 }
 
 @Composable
@@ -151,10 +148,9 @@ fun SetupScreen(session: VaultSession) {
                 "if it is forgotten, the notes are gone. Backups use their own separate password.",
             color = p.ink, fontSize = 16.sp, lineHeight = 23.sp,
         )
-        PasswordField("Master password", pw, { pw = it }, show, !busy, ImeAction.Next) {}
-        PasswordField("Repeat the password", again, { again = it }, show, !busy, ImeAction.Done) { submit() }
+        PasswordField("Master password", pw, { pw = it }, show, { show = !show }, !busy, ImeAction.Next) {}
+        PasswordField("Repeat the password", again, { again = it }, show, { show = !show }, !busy, ImeAction.Done) { submit() }
         StrengthMeter(pw)
-        ShowToggle(show) { show = !show }
         Text("At least ${PasswordRules.MIN_LENGTH} characters. A few unrelated words in a row are easy to remember and hard to guess.", color = p.muted, fontSize = 14.sp)
         problem?.let { Text(it, color = p.warn, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         Spacer(Modifier.height(4.dp))
@@ -234,8 +230,7 @@ fun UnlockScreen(session: VaultSession) {
             Text("Stashio is locked", color = p.ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
             Text("Your vault is closed and encrypted.", color = p.muted, fontSize = 14.sp)
         }
-        PasswordField("Master password", pw, { pw = it }, show, !busy && left == 0L, ImeAction.Done) { submit() }
-        ShowToggle(show) { show = !show }
+        PasswordField("Master password", pw, { pw = it }, show, { show = !show }, !busy && left == 0L, ImeAction.Done) { submit() }
         if (left > 0) {
             Text(
                 "Too many wrong tries. Try again in ${LockPolicy.formatWait(left)}.", color = p.warn, fontSize = 15.sp,

@@ -27,6 +27,7 @@ import com.aevonex.stashio.ui.home.collectSafely
 import com.aevonex.stashio.ui.home.TrashScreen
 import com.aevonex.stashio.ui.lock.SetupScreen
 import com.aevonex.stashio.ui.lock.biometricSupport
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.aevonex.stashio.ui.lock.showBiometricPrompt
 import com.aevonex.stashio.ui.lock.UnlockScreen
 import com.aevonex.stashio.ui.settings.AppearanceScreen
@@ -37,7 +38,7 @@ import com.aevonex.stashio.ui.theme.AppearanceStore
 import com.aevonex.stashio.ui.theme.StashioTheme
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, SECRETS, SETTINGS, APPEARANCE, SECURITY, BACKUP, PRIVACY, ABOUT, ARCHIVE, TRASH }
+private enum class Route { HOME, SECRETS, SETTINGS, APPEARANCE, SECURITY, BACKUP, PRIVACY, ABOUT, ARCHIVE, TRASH, CATEGORIES }
 
 private fun routeFor(tab: Tab) = when (tab) { Tab.NOTES -> Route.HOME; Tab.SECRETS -> Route.SECRETS; Tab.MORE -> Route.SETTINGS }
 
@@ -153,14 +154,16 @@ class MainActivity : FragmentActivity() {
                           val trashedNow by repo.trash.collectSafely(repo, emptyList())
                           val lastBackup = remember { com.aevonex.stashio.backup.BackupPrefs(this@MainActivity).lastBackupAt }
                           val days = ((System.currentTimeMillis() - lastBackup) / 86_400_000L).coerceAtLeast(0)
+                          val categoriesNow by repo.labels.collectSafely(repo, emptyList())
                           val summary = com.aevonex.stashio.ui.settings.HubSummary(
                               appearance = "${appearance.style.label}, ${appearance.accent.label}",
                               security = session.settings.autoLock.label,
                               backup = if (lastBackup == 0L) "Never" else if (days == 0L) "Today" else if (days == 1L) "Yesterday" else "$days days ago",
                               archive = archivedNow.size.toString(), trash = trashedNow.size.toString(),
                               version = com.aevonex.stashio.BuildConfig.VERSION_NAME,
+                              categories = categoriesNow.size.toString(),
                           )
-                          SettingsHub(summary, { route = Route.APPEARANCE },{ route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, onTab = { route = routeFor(it) }, onLock = { session.lock() })
+                          SettingsHub(summary, { route = Route.APPEARANCE },{ route = Route.SECURITY }, if (session.inDecoy) null else ({ route = Route.BACKUP }), { route = Route.PRIVACY }, { route = Route.ABOUT }, { route = Route.ARCHIVE }, { route = Route.TRASH }, onCategories = { route = Route.CATEGORIES }, onTab = { route = routeFor(it) }, onLock = { session.lock() })
                         }
                         Route.ARCHIVE -> {
                             val scope = rememberCoroutineScope()
@@ -176,6 +179,10 @@ class MainActivity : FragmentActivity() {
                                 { scope.launch { repo.emptyTrash() } }, { route = Route.SETTINGS },
                             )
                         }
+                        Route.CATEGORIES -> {
+                            val list by repo.labels.collectSafely(repo, emptyList())
+                            com.aevonex.stashio.ui.settings.CategoriesScreen(repo, list) { route = Route.SETTINGS }
+                        }
                         Route.BACKUP -> com.aevonex.stashio.ui.settings.BackupScreen(repo, { (state as SessionState.Unlocked).vault.copyDataKey() }, { route = Route.SETTINGS })
                         Route.PRIVACY -> com.aevonex.stashio.ui.settings.PrivacyScreen { route = Route.SETTINGS }
                         Route.ABOUT -> com.aevonex.stashio.ui.settings.AboutScreen { route = Route.SETTINGS }
@@ -183,7 +190,9 @@ class MainActivity : FragmentActivity() {
                         Route.SECURITY -> {
                             var bioOn by remember { mutableStateOf(session.biometricsEnabled()) }
                             var bioMsg by remember { mutableStateOf<String?>(null) }
-                            val support = remember { biometricSupport(this@MainActivity) }
+                            var support by remember { mutableStateOf(biometricSupport(this@MainActivity)) }
+                            // The person may leave to add a fingerprint and come back: look again.
+                            LifecycleResumeEffect(Unit) { support = biometricSupport(this@MainActivity); onPauseOrDispose {} }
                             SecurityScreen(
                                 session.settings, support.reason, bioOn, bioMsg,
                                 onBioChange = { want -> if (want) enableBiometrics({ bioOn = it }, { bioMsg = it }) else { session.disableBiometrics(); bioOn = false; bioMsg = null } },

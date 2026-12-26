@@ -1,0 +1,1 @@
+Create, rename and delete categories under More > Categories. Eye icon to show your password. Clearer messages when biometrics are not available. The category rename box now puts the cursor at the end.

@@ -5,8 +5,8 @@ your Drive is visible to the app, and no other app can see this folder. The file
 backup password, so Google can never read it.
 
 Because Stashio is free software with no servers, **there is no shared Google client id in the source code**.
-Whoever builds the app supplies their own. Official releases are built with the maintainer's id; if you build it
-yourself, Drive stays switched off until you do the following (it takes about ten minutes, costs nothing):
+Whoever builds the app supplies their own. The releases published so far are built without one,
+so Drive is switched off in them until somebody does the following (it takes about ten minutes, costs nothing):
 
 1. Open <https://console.cloud.google.com> and create a project.
 2. Enable the **Google Drive API** for it.
@@ -15,6 +15,9 @@ yourself, Drive stays switched off until you do the following (it takes about te
 4. Under *Credentials > Create credentials > OAuth client ID* choose **Android**, package name
    `com.aevonex.stashio`, and the SHA-1 fingerprint of the key that signs your APK
    (`keytool -list -v -keystore <your keystore>`; for a debug build, `~/.android/debug.keystore`).
+   Then open the client's **Advanced settings** and turn on **Enable custom URI scheme**. Google leaves it off
+   for new Android clients, and the sign-in fails without it.
+   If the consent screen stays in *Testing*, Google ends each sign-in after seven days; publish the app to stop that.
 5. Copy the client id (it ends in `.apps.googleusercontent.com`) and build with it:
 
    ```

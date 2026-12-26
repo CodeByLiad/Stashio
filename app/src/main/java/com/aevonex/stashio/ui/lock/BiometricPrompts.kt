@@ -13,6 +13,8 @@ enum class BioSupport(val reason: String?) {
     AVAILABLE(null),
     NONE_ENROLLED("Add a fingerprint or face in your phone's settings first."),
     NO_HARDWARE("This phone has no fingerprint or face sensor that is strong enough."),
+    BUSY("The fingerprint or face sensor is busy or switched off. Restart the phone and try again."),
+    NEEDS_UPDATE("Your phone needs a security update before its sensor can be trusted."),
     UNAVAILABLE("Biometrics are not available right now."),
 }
 
@@ -21,6 +23,8 @@ fun biometricSupport(context: Context): BioSupport = when (BiometricManager.from
     BiometricManager.BIOMETRIC_SUCCESS -> BioSupport.AVAILABLE
     BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> BioSupport.NONE_ENROLLED
     BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> BioSupport.NO_HARDWARE
+    BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> BioSupport.BUSY
+    BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED -> BioSupport.NEEDS_UPDATE
     else -> BioSupport.UNAVAILABLE
 }
 

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.aevonex.stashio.ui.home
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -536,12 +540,16 @@ private fun BackupNotice(onBackup: () -> Unit) {
 }
 
 @Composable
-private fun CategoryNameDialog(
+internal fun CategoryNameDialog(
     title: String, initial: String, existing: List<String>, confirmLabel: String,
     onConfirm: (String) -> Unit, onDismiss: () -> Unit, ignore: String? = null, onDelete: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
-    var text by remember { mutableStateOf(initial) }
+    // The cursor starts after the name, so typing adds to it.
+    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val text = field.text
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     var touched by remember { mutableStateOf(false) }
     val error = categoryNameError(text, existing, ignore)
     AlertDialog(
@@ -550,9 +558,9 @@ private fun CategoryNameDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicTextField(
-                    value = text, onValueChange = { text = it; touched = true }, singleLine = true,
+                    value = field, onValueChange = { touched = touched || it.text != field.text; field = it }, singleLine = true,
                     textStyle = TextStyle(color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.primary),
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.bg).padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).clip(RoundedCornerShape(12.dp)).background(p.bg).padding(14.dp),
                 )
                 if (touched && error != null) Text(error, color = p.warn, fontSize = 13.sp)
             }

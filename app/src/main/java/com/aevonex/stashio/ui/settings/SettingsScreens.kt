@@ -40,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,14 +80,14 @@ internal fun Header(title: String, onBack: () -> Unit) {
 
 /** What each row of the Settings hub shows on its right, so the current state is visible without opening it. */
 class HubSummary(
-    val appearance: String, val security: String, val backup: String, val archive: String, val trash: String, val version: String,
+    val appearance: String, val security: String, val backup: String, val archive: String, val trash: String, val version: String, val categories: String,
 )
 
 @Composable
 fun SettingsHub(
     summary: HubSummary,
     onAppearance: () -> Unit, onSecurity: () -> Unit, onBackup: (() -> Unit)?, onPrivacy: () -> Unit, onAbout: () -> Unit,
-    onArchive: () -> Unit, onTrash: () -> Unit, onTab: (Tab) -> Unit, onLock: () -> Unit,
+    onArchive: () -> Unit, onTrash: () -> Unit, onCategories: () -> Unit, onTab: (Tab) -> Unit, onLock: () -> Unit,
 ) {
     val p = LocalPalette.current
     Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
@@ -98,7 +99,8 @@ fun SettingsHub(
         GroupCaption("Your notes")
         SettingsGroup {
             if (onBackup != null) SettingsRow("Backup and import", onBackup, "Save, restore, test; bring notes in", Icons.Rounded.CloudUpload, value = summary.backup)
-            SettingsRow("Archive", onArchive, "Notes put away, not deleted", Icons.Rounded.Archive, value = summary.archive, divider = onBackup != null)
+            SettingsRow("Categories", onCategories, "Create, rename, delete", Icons.Rounded.Label, value = summary.categories, divider = onBackup != null)
+            SettingsRow("Archive", onArchive, "Notes put away, not deleted", Icons.Rounded.Archive, value = summary.archive, divider = true)
             SettingsRow("Trash", onTrash, "Deleted notes stay for 30 days", Icons.Rounded.Delete, value = summary.trash, divider = true)
         }
         GroupCaption("This app")

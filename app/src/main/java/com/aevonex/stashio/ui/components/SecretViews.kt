@@ -61,11 +61,11 @@ fun EyeIcon(slashed: Boolean, tint: Color, modifier: Modifier = Modifier.size(24
 
 /** The one reveal control of a secret. Big enough to hit, and named for screen readers. */
 @Composable
-fun EyeButton(revealed: Boolean, tint: Color, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun EyeButton(revealed: Boolean, tint: Color, onToggle: () -> Unit, modifier: Modifier = Modifier, what: String = "") {
     Box(
         modifier.size(48.dp)
             .clickable(role = Role.Button, onClick = onToggle)
-            .semantics { contentDescription = if (revealed) "Hide" else "Show" },
+            .semantics { contentDescription = (if (revealed) "Hide " else "Show ").plus(what).trim() },
         contentAlignment = Alignment.Center,
     ) { EyeIcon(slashed = revealed, tint = tint) }
 }
